@@ -11,7 +11,12 @@
 // From address: Sumak Lawncare <office@sumaklawncare.com>
 //
 // Body: { to, cc, subject, html, pdfBase64, pdfFilename, kind,
-//         invoice_id, estimate_id, job_id }
+//         invoice_id, estimate_id, job_id,
+//         attachments?: [{ filename, content }] }
+// Invoice mail may also include JPEG photo files. The PDF stays attached.
+// The function refuses the send when the PDF plus photos would pass about
+// 5 MB, so a mailbox does not reject it with SMTP 552. Photo files are
+// only accepted on kind invoice. This function never sends on its own.
 // On success: { id } where id is the Resend message id.
 // The row in email_events stores that id and the recipients.
 // An invoice or estimate id also writes sent_to and sent_at.
@@ -22,6 +27,7 @@
 // so the app does not mark the document sent.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { reviewPhotoAttachments } from '../_shared/photo-pack.js';
 
 const FROM = 'Sumak Lawncare <office@sumaklawncare.com>';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -197,12 +203,20 @@ Deno.serve(async (req) => {
     };
     if (cc.length) payload.cc = cc;
     const pdf = String(body.pdfBase64 || '').trim();
-    if (pdf) {
-      payload.attachments = [{
-        filename: String(body.pdfFilename || 'document.pdf').slice(0, 180),
-        content: pdf,
-      }];
+    const photos = reviewPhotoAttachments(body.attachments, { pdfBase64: pdf });
+    if (!photos.ok) return json(400, { error: photos.error });
+    if (photos.attachments.length && kind !== 'invoice') {
+      return json(400, { error: 'Photo files can only be attached to an invoice email.' });
     }
+    const attachments = [];
+    if (pdf) {
+      attachments.push({
+        filename: String(body.pdfFilename || 'document.pdf').replace(/[\r\n"]/g, '').slice(0, 180) || 'document.pdf',
+        content: pdf,
+      });
+    }
+    for (const photo of photos.attachments) attachments.push(photo);
+    if (attachments.length) payload.attachments = attachments;
     const resendHeaders = {
       Authorization: `Bearer ${resendKey}`,
       'Content-Type': 'application/json',

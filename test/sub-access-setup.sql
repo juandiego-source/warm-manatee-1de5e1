@@ -140,7 +140,8 @@ CREATE TABLE IF NOT EXISTS public.estimates (
   customer_id uuid,
   estimate_number text,
   total numeric(12,2),
-  public_token text
+  public_token text,
+  status text
 );
 
 CREATE TABLE IF NOT EXISTS public.estimate_items (
