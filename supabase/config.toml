@@ -12,3 +12,11 @@ verify_jwt = false
 # The function rejects any body that does not match STRIPE_WEBHOOK_SECRET.
 [functions.stripe-webhook]
 verify_jwt = false
+
+# The photo bot calls this with x-sumak-upload-secret, not a user JWT.
+# The function compares that header to OFFICE_PHOTO_UPLOAD_SECRET and
+# rejects every other caller, including a signed-in user. Leave this off
+# or the gateway swallows the request before the secret is checked.
+# office-send-job-email is not listed: it stays a 410 and does not send mail.
+[functions.office-upload-job-photo]
+verify_jwt = false

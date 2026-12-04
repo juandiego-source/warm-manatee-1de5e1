@@ -18,6 +18,9 @@ sudo -u postgres psql -d sumak_sub_access -v ON_ERROR_STOP=1 -f test/sub-comms-a
 sudo -u postgres psql -d sumak_sub_access -v ON_ERROR_STOP=1 -f sql/2026-10-24-email-tracking.sql >/tmp/email-tracking-migrate.log
 sudo -u postgres psql -d sumak_sub_access -v ON_ERROR_STOP=1 -f sql/2026-10-24-email-tracking.sql >/tmp/email-tracking-migrate-again.log
 sudo -u postgres psql -d sumak_sub_access -v ON_ERROR_STOP=1 -f test/email-tracking-assert.sql
+sudo -u postgres psql -d sumak_sub_access -v ON_ERROR_STOP=1 -f sql/2026-12-04-job-photo-kinds.sql >/tmp/photo-kinds-migrate.log
+sudo -u postgres psql -d sumak_sub_access -v ON_ERROR_STOP=1 -f sql/2026-12-04-job-photo-kinds.sql >/tmp/photo-kinds-migrate-again.log
+sudo -u postgres psql -d sumak_sub_access -v ON_ERROR_STOP=1 -f test/photo-kinds-assert.sql
 
 # HTTP proof through PostgREST, the same check the hosted API makes.
 # PostgREST rejects an HS256 secret shorter than 32 characters.

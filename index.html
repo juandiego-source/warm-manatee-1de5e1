@@ -393,6 +393,14 @@ textarea.form-input{resize:vertical;min-height:80px;line-height:1.5;}
 .photo-del{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,0.5);border:none;color:white;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2;}
 .photo-upload-btn{width:100%;padding:14px;background:var(--glass);border:2px dashed rgba(255,255,255,0.16);border-radius:var(--rsm);font-size:14px;font-weight:600;color:var(--ink2);font-family:'Plus Jakarta Sans',sans-serif;cursor:pointer;text-align:center;margin-top:8px;backdrop-filter:var(--blur-sm);}
 .photo-upload-btn:active{border-color:var(--red);color:var(--red);}
+.photo-upload-row{display:flex;gap:8px;margin-top:8px;}
+.photo-upload-row .photo-upload-btn{flex:1;margin-top:0;padding:10px 6px;font-size:12.5px;}
+.photo-group{margin-top:12px;}
+.photo-group-lbl{font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--ink3);}
+.photo-empty{font-size:12px;color:var(--ink3);margin-top:6px;}
+.photo-cell{min-width:0;}
+.photo-kind{width:100%;margin-top:4px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,0.04);color:var(--ink2);font-family:inherit;}
+.pending-photo img{width:100%;max-height:280px;object-fit:cover;border-radius:var(--rsm);background:rgba(255,255,255,0.04);}
 #photo-lightbox{position:fixed;inset:0;z-index:1000;background:rgba(10,8,7,0.94);display:none;align-items:center;justify-content:center;padding:calc(24px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px));}
 #photo-lightbox.open{display:flex;}
 #photo-lightbox img{max-width:100%;max-height:100%;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,0.5);}
@@ -589,6 +597,11 @@ textarea.form-input{resize:vertical;min-height:80px;line-height:1.5;}
       </div>
     </div>
 
+    <div class="widget" id="pending-photos-widget" style="display:none">
+      <div class="widget-hdr"><div class="widget-title"><span class="widget-dot" style="background:var(--gold)"></span>Photos to file</div><button class="widget-link" type="button" onclick="showView('pending-photos',null)">Review ›</button></div>
+      <div class="widget-body" id="w-pending-photos"></div>
+    </div>
+
     <!-- Widget 1: Estimates awaiting a client reply -->
     <div class="widget">
       <div class="widget-hdr"><div class="widget-title"><span class="widget-dot" style="background:var(--gold)"></span>Waiting on a client</div><button class="widget-link" onclick="showView('estimates',document.querySelectorAll('.nav-item')[5])">All ›</button></div>
@@ -608,6 +621,18 @@ textarea.form-input{resize:vertical;min-height:80px;line-height:1.5;}
     </div>
 
     <div style="text-align:center;padding:8px 0 24px"><span style="font-size:11px;color:var(--ink3);text-decoration:underline;cursor:pointer" onclick="openTrash()">Recently Deleted</span></div>
+  </div>
+
+  <!-- PHOTOS WAITING FOR THE OFFICE -->
+  <div class="view" id="view-pending-photos">
+    <div class="page-header">
+      <div style="display:flex;align-items:center;gap:10px">
+        <button class="btn btn-glass btn-sm" type="button" onclick="showView('dashboard',document.querySelector('.nav-item'))">‹ Back</button>
+        <div class="page-title">Photos to file</div>
+      </div>
+    </div>
+    <div style="padding:0 14px 8px;font-size:12.5px;color:var(--ink3);line-height:1.45">Photos from a sub's email stay here until you confirm the job and whether each one is before or after. Nothing is filed before that.</div>
+    <div class="page-body" id="pending-photos-list"></div>
   </div>
 
   <!-- JOBS -->
@@ -1010,7 +1035,8 @@ Do Good Properties, 208-555-9876, , Caldwell"></textarea>
     </div>
     <div class="estimate-total-row"><span class="estimate-total-lbl">Total</span><span class="estimate-total-val" id="inv-total-display">$0</span></div>
     <div class="form-group" style="margin-top:14px"><label class="form-label">Notes</label><textarea class="form-input" id="inv-notes" placeholder="Payment terms, notes..."></textarea></div>
-    <label style="display:flex;gap:10px;align-items:flex-start;min-height:44px;margin:4px 0 8px;font-size:13px;color:var(--ink2);cursor:pointer"><input type="checkbox" id="inv-include-photos" checked style="width:22px;height:22px;margin-top:1px;flex-shrink:0"> <span>Include job photos <span style="color:var(--ink3)">on the invoice and in the client email</span></span></label>
+    <label style="display:flex;gap:10px;align-items:flex-start;min-height:44px;margin:4px 0 8px;font-size:13px;color:var(--ink2);cursor:pointer"><input type="checkbox" id="inv-include-photos" checked style="width:22px;height:22px;margin-top:1px;flex-shrink:0"> <span>Include job photos <span style="color:var(--ink3)">as links in the client email</span></span></label>
+    <label style="display:flex;gap:10px;align-items:flex-start;min-height:44px;margin:0 0 8px;font-size:13px;color:var(--ink2);cursor:pointer"><input type="checkbox" id="inv-attach-photos" style="width:22px;height:22px;margin-top:1px;flex-shrink:0"> <span>Attach before/after photos <span style="color:var(--ink3)">as JPEG files next to the PDF. Above about 5 MB, the rest stay as links.</span></span></label>
     <div class="modal-actions">
       <button class="btn btn-red btn-full" onclick="saveInvoice(true)">Save & Send to Client</button>
       <button class="btn btn-full btn-glass" style="margin-top:8px" onclick="saveInvoice(false)">Save Only</button>
@@ -1181,6 +1207,16 @@ Do Good Properties, 208-555-9876, , Caldwell"></textarea>
     <div class="form-label">CC</div>
     <div id="sendto-cc-choices"></div>
     <div class="form-group" style="margin-top:12px"><label class="form-label">CC addresses</label><input class="form-input" id="sendto-cc" type="text" placeholder="cc@example.com, other@example.com" autocomplete="off"></div>
+    <div id="sendto-photo-row" style="display:none;margin:4px 0 14px">
+      <label style="display:flex;gap:10px;align-items:flex-start;min-height:44px;font-size:13px;color:var(--ink2);cursor:pointer">
+        <input type="checkbox" id="sendto-include-photos" checked style="width:22px;height:22px;margin-top:1px;flex-shrink:0">
+        <span>Email photo links <span style="color:var(--ink3)">Small previews in the message. Links last 30 days.</span></span>
+      </label>
+      <label style="display:flex;gap:10px;align-items:flex-start;min-height:44px;margin-top:8px;font-size:13px;color:var(--ink2);cursor:pointer">
+        <input type="checkbox" id="sendto-attach-photos" style="width:22px;height:22px;margin-top:1px;flex-shrink:0">
+        <span>Attach photo files <span style="color:var(--ink3)">Before, after, and unlabeled photos as JPEGs, next to the PDF. The message stays under about 5 MB. Photos that do not fit stay as links.</span></span>
+      </label>
+    </div>
     <div id="sendto-card-row" style="display:none;margin:4px 0 14px">
       <label style="display:flex;gap:10px;align-items:flex-start;min-height:44px;font-size:13px;color:var(--ink2);cursor:pointer">
         <input type="checkbox" id="sendto-card" style="width:22px;height:22px;margin-top:1px;flex-shrink:0">
@@ -1273,6 +1309,10 @@ Do Good Properties, 208-555-9876, , Caldwell"></textarea>
 </div>
 </div>
 
+<script type="module">
+import * as SumakPhotos from '/supabase/functions/_shared/photo-pack.js';
+window.SumakPhotos = SumakPhotos;
+</script>
 <script>
 const SUMAK_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAASgAAAEJCAIAAAColS3dAAA4DElEQVR42u2ddVwUzxvHhzwOjju6UxoEQcDuVsAuRAXF7q6v9dWvjd0i2NiNLSEmSEp35wFHXcLB74/zt6zHgcA1zPvFH7fD3uzczn52Zp555hmJJiYNQCAQwSIJbwEEAoUHgUDhQSAQKDwIBAoPAoFA4UEgUHgQCAQKDwKBwoNAIFB4EAgUHgQChQeBQKDwIBAoPAgEAoUHgUDhQSAQKDwIRBSRhrdAfGmoq6tNTZOUkZGQkZGUkZHEYKQwslLy8tI4HLw5UHgQflGXkfljznyO/5JVVcGoqcnr6xN62uCtLAm2PWVVVeAdg8KD8BdGRSWjorI2Na30YxArBaOmpmTfS33oYM1RI2VVlOEtEi4SMNiR+FIVG/d9lkcnvkiws9UYNkRjxHC8lSW8jVB4EK6oTkxikskAgIY6cm1qWmNDA6OiovzrN0pefmtfwZma6Li56kx0werowBsIhQfhfdtYl5lVFhxanZhIKy5peYJybwediW46rhOkFaFhBgoPwh8qwiMqf0SUhYTWJKew/Utr7GgdN1fN0SPhXYLCg/ALalFR6fuPpUHBlRGR6HQZvKKBh3uPxd7SCgrwLkHhQfgFo6Ky6GVgwZNntalpSKKsirLpimWG8zzg/YHCg/CX6sSkwifPCp8+byCTWSlYPV3zdat13FzhzYHCg/CX+pranBu3cm7cbKitY6XgrSxt/t2t1MsO3hwoPAjf5Zd763bO9Zv1NbWsFM0xo6y2bcbq6sKbA4UH4S8NtXXZ/tezr91gUqmslB6LvS02rYd3BgoPwv/Wr7o664pf7p0AJpUGAJDX17M7fEDZyRHeGSg8CN9hVFQmHTxcHPiadag/Y5rl1s1wzh0KDyIIyoJDEnbtpZdXAADktDSdLl9QtLSAtwUKD8L/nmdNbfKhI4VPnrEO7U/6aE8YB28LFB5EQE1f3JbtrCkHI895Vju2wnsChQcRBNSCwpi1G6oTEgEAqv369r5wBnqZQeFBBETSgUO5N+8AABTNzfpc94Or3aHwIAKi+NWb2A2bAQBYXd2+t/zhJHvbwChjYgO9vCJi/sI3Fj3Tz5wXweJpu4zvd/eWDF6RWlj4bfrslguOIFB4YknGufMV4REAgIzzF0lR0SJYQuXeDgOePJTX12NUksLnelXFxsFag8ITe6p+JSCfy79+F81CyuvrDXh8n2Bj3VBXF+G1qOL7D1hxUHhiTMzajTWJSchh0YuXDXV1ollUGQKhz01/ZQd7JpUa4bWIGPYZVh8UnljSSKeXvH2HTqHkF5S+/yiyBZbG4Zyv+ar27QMAiFy8nBgaBisRCk/8aCBTWiYWvXpNLSgU2TJLYbFOvhfVBg0AAMSs24Be2A4BcDpB9KlNSf0xZz6yHhyNgpHRkHeBolx4JpUW7jG/OjFJTktzwOP7GDU1WKGwxRMPcm7e5qg6AAA5Jwc98BPJdk/O8coFOU0NWklp1NKVsDah8MSG+uqaNv6LURf1NgSjpuZ4+YK0Iq46IfHXtn9ghULhiYPqqqooeXmtVh4GU5ueKfq/Am9l2e/2DSk5TOHT53l3H8BqhcIT/X7mndq09Nb+20inx23cIhY/RNHSwvbAfgBA4t590KkFCk/UoZWUtH0Cg0Rim2kQWbRdJxh6uAMAEvfuhzULhSfSqA3o/9dzYtZuRBakijjWu/8h9LSpio3LvHAZCg8iotDLKzIv+barR3o7QFx+lP2p49I4XNrps1UxcVB4EFEk/9792vT09pzJpFDE5UfJ6+vZ7N0FAEj8dz8UHkQkB3jE8naeKSEtXV9dLS6/S8fNhWBnW5Ocwlo7C4UHES3IWVntPLMuPUM0F+m12uH0OSIlh0nxOUHJzYPC63YwaXSRLVvxqzdsW2e1DSkmVozuvLyhgcWmDY10eurxU1B43Q6RXVkDACDn5nbsJVJHppeVidHNN5znoezYu+Tde1JkFBRedxpBlZZh1FRFtCmmUMq/fOuoUGPWbBCvKrDYuA4A0D0bve4rPCmsnMiWLf/Bo04EdyDFxFKLisWoCpQde2u7TiBFx5QGBUPhdY/mrrhEBo8X3eIRiZ37ogxeUdwavfUAgJRDR6HwugUSUiL9wzVHjezcFwsePxWvisDqaOtNm0LJLyh59x4Kr4tTl5mF0dAQ5RKSs7I798WyoBCxq44eSxcBALJ8/aHwujhNjUwRL2H+/Yed+6KcjrbYVYeCoaGOm2t1fIJoxiyEwuMNFT/CFc3MRP3VwOzkq8Fwnoc4Vorp6uUAgGy/61B4Xbe5a2gQ/UJqjR3duS/WxCeIY6UoGBpqjRtbGhQsXlZZKLwONHdK9r1Ev5zknNzOfVFKQV5Mq8Zo3hwAQOHTZ1B4XRB6GVEaJwb7BndOPwpGRupDBotp1Sg7OSoYGeXdewiF19WgFhRiNNTFoqgGs2Z2Yn5f3kBfhkAQ3woycJ9JLyvrJlHfu5Hwyr98Ve3XVyyKijM1sdy6ucMDvKRksa4g3amTgRhORULh/YXG+noxKi05O6ejX8FbWYp1Bcng8doTxpUFh0LhdR3q0jMIdrZiVGAlB/uODQvlMLYH94l7NWlPGN9AJneH3mZ3EV5lZLRSLztxegTHj+2QAZZJowNJsa9NtcGDpOQwZSGfoPC6CBLSUmJXZiaV2oEWD4vtAjsTSMlhNIYP6w6LFbqF8OhlZbLKSmJXbHl9/faf3AljjGiiNW4MtaCwE0NcKDyRoyw4tD0BKkUN8/Vr2itRQwMD95ldo7LUhw4BAFSGR0DhiX+LV1EhJS9+Lh04U5N2nknJzRPl+DEd621isSrOTpVd3WG6WwiPSRXXPQDbaRDC21hLyWG6TH2p9u9LioqBwhNvqhMSCbY2Ylp4u6MH/2oywairO14815WqTLV/P2phoXjFboLCayG8+ES8lZWYFl7ByAhn0uMvVSgjLaep0ZWqTLm3g5S8fGVkNBSeGFObliZvoC++5Zc3NGj7BDkdna5Xa8oOvWrT0qDwxBgJCQnxKjDb1j+mK5ZhW5eWnLaW9Y6tXa/W8FZWtanpUHjijDDiGnU0HC2abP8bbNLqsWRRayfbHtiPt7HuisKzJGdmQeGJKzXJKThjY8Ffty41PXLpiobajkWqphWXlAWH0ErZN6PEW1q09hXsn0FWRDk2dofAWZhx8/KCwhMylLx8OW0hxP9RHzqYFBX9deqMNjZSbtlIVv6MzAu4X19Ty/YvxVaWHZgsXaxgbIROKXoR2DUqjhUXh1ZSCoUnnsLLz8dqawnhtmIwuhPdKHn532e6Z/td/2vTx6RQ6jIyi9+8I37+wqGzLIdRMDZy9rsy8NkjrJ6uDB7vdPkC3sqSFRgPDaOqqiYpub6mhvsXltDrDqun+9edqKHwRFV4uXnCininM9EVAMCk0lKO+nyb6V5fVdXGyVXxCalHT5QFtxoVU9mxN5NKxVtZmq1ZZX/quPqwIbTSUmkFBbbTZJWUiKFhZUEhdRmZnS553KatovDEY3V0GKQqKDyxhFZSKqxQ7fVVzTtFkrOyQ4aNKn7zrrWTa1NSyTk5yGHk4uX08j92pVRxciR++QoAaKqvZ9KoAABJWdmW+cgoK5d8DGqsr8+4cKkTZW4gk8PnehW9fEWwE/4SKoyGOqOyEgpPLGlqbBTWpQm2PeW0NJs7k1Ra/LYdrTVEjIo/nrCapCQ2hxX1oUNKP3wEADQ1NDQy6im5eQqcjEaSsjI1iUnEsM/Fr950yPODkl9QX1Mb4eld+TOSIBoOaHJamtz3maHwhCQ84YV7kFVVMV2+9I+BHI0es3YDKZqDF2JZSCj6EG/D7uMmq6KsYGxc8e17I5PZyGCQYuPw1hwsLrk3bgMASj8EAQCyb9yqivvVvsa5KmL+wh/uc6vjEwAADVTqr607hC88Tc2OmoWh8EQF4ZrXNUYOZwv7VZeR+WvbPy0tK2zGT0JPDs6lmqNGFD5/2VRf38hgVMXEEGw5RbJALULPvnot85Jve8oZvXodtagIaY3JWdmqffsIve5k8PgOLQWGwhOhfqZwA7xi1NWdLl+QxGDY7D359x6gU+gV7CMZJU7hYXTcXEo/BtdX1zQyGMSwrwRO8+Zs8Y7KgkOohYVtGXVi49JOn2Xb81kSgxGFsL8yeDyTRoPCE0MaG6XksMItgpJDL2XH3myJqcdPoU0p9dXVbCdwnFTAqKlpjhxe+OxFddyvBjKZowNqy7iauQH3qmLiWiver23/ZF64zJYor6er0MNY6LUnrYgTi3j7UHgtWjwmUxT2wdMcPox9TFVTk7i7OSJYVUws+xuDweCYlZHnPGpRUcmHIM2RwzmeQAz7zJaSd+du2hnOi4ZybtziGGHBYtN6Uag+KSy2EQpPPLuaTUBC+D/QcL6H8QJP9j7er2azR9rJM+yDwxGcdVX06jVrTGi0YD7na3m4sw8gqbRqTiYWJo2edeVqy3SFHsYYTU1RqD4JKaku/HB2beNKE2hqFIVymK9fo9zbgU0PtenpHJ8weX09jeFD/2ghq6sb6uoSdu5hbWSlO8mttZ3GtF3GY9TZw9Q3kMnItZAmN+XwEXp5RcscyFnZlNw8kXg0ZWTEbmUJFN7vR7qxXiT6KpIYjJPvRZU+zujE4pevkf+i0429F6IPqUXFcRu3xm7ckv/wMStFVkWljWsZzJnVMjFx179MCqW5/3n3ft7dBxy/rjtlkvaEcaLRYWmUlJWBwhNLRMceLY3DOV44izMzRVIqI6P+L7w/fFBKPwb9YYk56kP8/IUYGoYa/bRaa0wKpZFT1CNSTCx6eVvurQCOXyfYWNvs2Sk6Q3RJGVkoPHFs8CTQr3kBUBEeEb9jV+YlX1JUdO6tO+Vfvv2hPUVcn+tXFf+/xofliEzJzZNia/FQA8LU46c4OJoxW+0/S8nL01pxWKnL+r28rSzkE51IbHkCztTE+ZqvFBYrIrXXSKOL73Z/f38Rd2XdSUnyewK9idkYuXhp+dfvvy0ThoZsq8hkVZT1Z05XtLCQVVFW7dcXo6bWL+Bm9Io1FT/C6URibUpqyfuPlILmqTbVvn3UBg34LeNv3znaP9q29Vlu3VQWHNpyioJBIgEA6ERiUeArjl/UHDlCpHb5YlIpLb3AYYsnDsKTlOK3e7uElKSzvy+y83jLtZuMSlLmJd/Y9ZsiPL2/uE0pC/kkraDQY7E30qBh1NUa6XREpb1OHEW+m37mPMeLlrx5SystoxVzXkAgq6zscOZEy/SGmloAQM7NO8WBrzk0lXIYjVamKIRFA4UiFruIQuFxbvGQx5p/WO/cbn/86F9Pq01Lj1q28tPo8QVPntoe2CejpFSdmIi2lOBMTZB3fNHLQFKL+T0W9PKK+B07f8z15GiWZI0ntcePZR/mRccUv3lX3Epz53DmpKht6lJfXSOOgfdhVxMAAGSUlGhlRHl9Pb6/nuvqMOrqHMdObFDy8il5+WXBIbpTJpMioxCvKDktTbvDB1hDrLLg0LhN29rIhDV6TNz9r+Fcd3xPG7alT1Jyci1HhpU/I2VVValFxWzp8oYGDqdPiODeevVV1Vg9XdjiiSVYHe22nRV5hf7smSO+hGiOGdXuAQwtL+CeDIFADAkFAGi7jB/45CFW9/dzlhdwrz2ZlAYFx6zd2HLBIc7UpOe+PRz6qG/Z1SiFxdqf9GGprr66mjUOZEEtLKxNFWaAPTqRiFFVhS2eeApPV4eSkyuwHZh7nz1Vk5hU8u5D7p277bHrVP6MlFVRtty80XjRgmZNUigcfTU5N+mtdMb0Z82QVVON37azjSVtUlis3vSpxS9fpZ04VZOcwqio1J3kRi0uqcvIYFSSAAAEG2v14cMAANJYLEZTXcneXgB9h2blFxWLy571UHgthadLzhOoHwbexhqjqVHw+El7hKc/e6blpg3x/+xGJxa9esPxZKP5c3Nu3mbvuObmxazZYLl1I9JaIqgNHKhgYtyGhzSTSs29dQedUvj8JfqwOjGpOjEJOTRbs1LF2UnewAC9wJePLV55ubCiB0DhcYu8rm7Fj3ABXxSjpjbi6ydqURE5K5tWWkbOyW05KyBvoG97YL9KHycAgMbwodnXbmiOHNHU1ChLICTtP9gyT5ypCb4n5x0gSt69l8Yp2B7cz96gyWHsDh1IP3ue+OkzT6ZVECurDF5RycFB2b6X7pRJcvyLJdV1/cW6QYunpyOs8IxYHR1WBGhaSakMAc+k0uS0NBXNTCt+RDCpFPP1a5EzdadM+jp5uvb4cRGe3nKaGhzNsDIEgva4MdlX/TnGCyx4/NRk2ZKWC4UUjI3sTxwDAMRt3kYM/aRoacG29K6TZo+a2kYaTVZNVYbArxaJXl4h33UtK11feAomPeoyMpk0uhCDiFDy81UcHZUcegEAKn6EE3raIFPkCObr16QcO64/Y1rKseMtc1Du7eB05QIpJraNKJ0FT5+Zr13NscMWuXg5aGoa+PQRVk832+96ylEfLl8o9qd8+D33QM7KEkFDKxReu4VnaCiFlatJTGy5GpXnNNTV1SSngKYmAEAjoz7rytWmpkYAAKOSxIqqgNXRBkCCWlQEANCfOd3Ia359TU0jg6Hat4/60CHZ/jcUehhLycuzubkZzJnN8p/M8vVr4+rFr960FB61qCjCaxHB2sr+1G89G3t7qQ3sH7thc12nAqRj9XQVzUxrk1P4Lbza9AyCbc8u/GRKNDFpXVt7Pzw8NYcPQ5sN+fWSzs3NuuJX/OpN+z2zpRUUGshkjJqa7pRJSna26WfPS8rIoO0ZAADLzRtVB/RjUqk/5sxvOzfNUSN7nz+NtruEz/PSGjvG6h8OU4JpJ05nXvZtz9yjjpuLvKGhhARQtLTQHDVSMLWWuHe/5dZNouM4CoXXYZIPHKaWlPQ+e4pP+bOs/5URkZTcPIymBkZVtfj1G0p+QUfzkcRgJGVlJGVlmxqYbJ6WhJ42tekZ7XHBGZ+agKjuh4en7pRJFhvXtXZydUJiXWaWsoN96YcgYtjnuoxMenm57pRJ8gb6dWnp9IrfbjEqffqYrV4h4FpL2LW35/69sMUTYwqfvUg9dmLE11B+X4heXl708lXxy1dsTVb7MV25vODRY3lDg06bQMbE/pTCYqlFRd9nzdUaN9r6n+0de4lQqbSSUrb9GARPI52e4nOio4UXL7r+Nl1K9nb08nJyVja/L4RRUzNe4Kk3Y3rnvi6vr2e2ZqWx94L2q45toToAoJHBqK+pjZi/UKWPE9uDi8SopBYVt3RhYSGFxQpddQAAUkyswHweoHGFb/YVIyMZJaWK8AjBRM4ycJ+p4zqh8ufPql/xmRevtLcacDi7o4cAAEae8/Lu3ucYg6hl86g/Yxo5OxcdsIxRVZV2/JSknJzNnl0MEklWWRkAUPjkWVHgq6pf8WoDB5KioulEIkZDo/zbD1pxCZNGxVta6s+cjjiLEWx7Cn1kVfHth8nyJV37sez6XU0AQMyaDY319Y4XzwryomzNbFVsXOrxUwAArI4O3tqKFB3NqCTJEAjaLuOlsHKGc9wRh+DyL99+ev/lsZPT1HDyvaRoYc4gkaJXriVF/d4u3HjRgoJHT02WLip9/5FaUmLo4Z7tf53l//VX1AcPMt+wFm8t/P3ik/47ZL1zOxReVxjm/dq6Y9TPb0J0QSLn5kpISslpqEtiMHQiMf/+Q9X+/Vqb5IhcvLw6PgHtsszejBsbDXh4T1rx93K16NXrSt9/5KZ4imZmakMH0YqKGVXVKo4OKn36sLxqBA+DRMp/8Mhk6WLY1RR7NEYMAwCUvH6rP3um0Hq8hoa/DRg0elnIJ0ULC9bSO+LnL7IEAuHP0NHm61Z/ndpWUY085yGqSz99rrxFOM2OUpue3kCuM3CfpTdjGquDKizKgkIENmkBhcdfZPB4FWenkvcfhCi84tdvY9dvYkuUxGBk8Hg6kSglL683dbLG8GGK5qYYDQ28jbXmmFHlYZ+ZNM5TCLm3AwzcZ9GJxLLg0M7tyMWx74ozNRF6ZdVlZOpNnwqF10XQGjM66cCh+qoqGSUlgV20JimZGBpW/v0HraSETixveUIjnc6av2ZSKLm3A3JvBwAA1IcM1p8xzWzVClJkFEZDg+PmrHUZmWXBoSlHfNCWFQAAzsy0Lj2j/SWUkpc3mDVDtV9f9WFDRKGamDQ6VoArj+AYj+9Qi4pDh4+23LLJ2NtLYBet+BGef+9BG/tRttU1NTYCTYBWViavr8dxQaqUHKZle2iydDGhl230ijUc/8tCbdCARgYDo64ub6AvISXdY9FCKayciFRT6YcgZafewu3rQuHxmMjFyykFBUPevBTwdWvT02NWrWdrmtoDzsy0kUbTnzUj1edkO7/S/0GAUi87cm4uvbSs/Ou3yohIUnSM1tjRhvM8ahKTKPkFdGK52eoV6PCeIkXhsxe6kyd2h6exu3Q1AQA6bi5xm7eRomPYoqnzm3pSNZPa4fCeeGurPjf8kvYfxKip2R7cH79j11+/Yrl5I8t3WcHQUMHQkBW4mpJfQCsuVnF2UnF2EvEKohOJWCFtWA9bPP7ywbGf+tDBrCVqAu/rFmVd8atNTavLzGoZ9LIlIz4HYzQ0yDk5MavXD3r5tOLb95j1m+urqlo7X3PMKP75owqGopeBOm6u3eRR7EYtHgBAf9b0bL/rVtu3tNzZg99gdXRs9u4CANCKS0KG/T0mUvKho/YnfRSMjLB6ehU/wlUH9B/wIODb9NmtxVBRtrdHHxJDwyj5+Uq97CqjoknRMY1UmvaEcbTSssaGBiXbniJiSmkxasV2n0exe7V45JycsLGuxt5ells2CbEYTCqVkpunaGlRFvIpatnK1k6z2bsbo6EmSyBk+V1zvHgOAJB+5nzG+YscT9abPlXRzBSrp1v8+m1ZcAiT2mq1qvRxqsvMYlRUAgB6LFnUxvIFQVL5M5JgYy0lLw+F1zWJmL+wKj5heMh7Qc4rtEHJ23cxazdy/JckBiOFkbXauSPn2g37kz4KxkaZl3zTTp7myXU1R4008pxLKymtTUtnVFZqjh7V0uVakAh+7A2FJ1DKgkOilq8WnTc9ACDrqn/qsRNtnGDkNb+RTrfZuyt0+OiWEWm5QcHYyMB9lu6UyTJ4RSHeAVpJqQxesfs0d91ujAcA0BgxHG9jnXfnrsmyxULcE6P41RtqURGTRi//+pWS85cAhBXfvjMqK/WmTeGh6qRxOGf/KyIStr2RwehWquuOLR7roY/dsFlYIz1acUlNSmrKUZ+OLhFUsu9VFRuHMkVgnHwvZfld+2PrvHag0sdZbdAAvSmTMBoaolAdTCoVAAnRmcSHwuMjXydPr0lOGfIuUMHISDBXbCCTi56/zA241yGXLjbUBw+qjIpmRUPScXPt5XO4vro6wmtRTVJyqy2bgkIDmQwAwOrpYrW1FS3MrXftEKm6qK+uFqntwWBXk4/0WOwdu2Fz+ulz9id9BHbRJiaTy029tV0nMCorpXG4muQU1pbLMgRC39vX4zZtVe3fr+DBY9Ze5xojhtOJxOr4BACAFBY7OjpcZCuivqamG6qu+7Z4AIDwuV6VPyP737vDingpMAoePWGL2d5+5A0NpHG4msQkgp3tgId3/+iw0ehSchg6kVj08hVWV1dr7GgAAL28nE4sVzAyFNlwXYyKSllVFSi8bkRVbNz3WR4KPYwF7L2Ze+duWXBIPamq0zGRAAA2e3cbuM8U9yqglZbJaWp0z8ev+woPABC7cUtx4GuT5UvM160R8KXJWdllwaENVCo5M7P9yxewerp0YnkjnT7iayhGTa3lc1yXkSkhJYkz6cGoJDFIJEZ5RX1Njc4kNxHc05hJpTXW1wt3GgMKT2jD+rBxroxK0oBH94QVtzj/4eOSt+/ltDTl9fSUHHqVfgwuCwqR19dTHz5Ux2X8T++l6LDt0jicgqGBNIHQ55ovo6KyNCi4NChYCoNhVJJqklP+ujOJnKaG7rQpHCO9Q5sKFJ5AKf0YFL1yrby+3qCXT0VzIFTw6EnG+YvIDB5GTVUaj5dVUiJFx3QiN4KdrYqTo7yBPs7EhGDbU1hGfOHuZgGFJxJELl5ODPusP2sGx11URYSil4Elb95XJybSSkp5mK2yg735hnXCimsEhdetIefmfp04lUmj9z53WnO0qIfZ+T5zTlXcL+7zUR88SNvNRWv0yO7mMiIiSMJboGBoaLVjGwDg1/Z/qAWFol5cCQlt1wmG8zy4zKapqUl9yCCoOig8YaI/a4bW2DENtXUxa9aLuu4kJaUVFKx3bu97+3ondiSXVsRZbFzn7O/b+9yp7hDaRGSRhreAhe2h/dWJidWJSQm7/xXlwR4AQFJGBgCg4uw09OPbtBOniV++qvXvV/YpDHFGk1VVaWQwkM0SAADKTo6WWzbKG+hDscExnshRm5b+fcZsJo1ue3C/3rQpolnIHx6ehJ42Vtu3NI9Rc3JYHqfk3NzqXwnknFxGRbnN3t30sjJKXn5TYyOroqEFBbZ4IoqiuVnP//bFbdoav2OXhISE7tTJIjnEk5CQ+mOAgPh5s2IcIekYDQ0RWX8AgWO8v6Dj5mLkNR8A8Gv7zsqfkaJYRAkgicHAmoLC62pYbd+iNmggACBy8bKK7z9ETndS0qwxHgQKr6vhcPq4soM9k0qLXrm2jaVuwqkwGRlJWVlYR1B4XXHgi8M5X7uKt7JsIJMjPL1ruFhGwIcWTxIKDwqvyyKFlXP291U0N6uvqYnw8had8Z6ElLQUFB4UXhdGVkW5761rihbm9TW14XO9Ch4/FQnhSUtLysnB2oHC68rIKCn1vX0db2MNAIjfsavwyTOhF4lga8PaZxMi1sAJ9L/TUFf3c+ESlmuy/szp1ju3Q4M+BApPENTX1EQtW0WKigYAqPbt43DmhIgEooZA4XV9Un1OZvn6AQAw6up2Rw6qDewP7wkECk8QFL0ITNi9l7UliOHcOZZbNsJuJwQKTxCQs3OiV62ty8gEACgYGvY6cZTQ0wbeFggUHt9ppNMT9x0oePSEdWiydLH5hrXwtkCg8ARB8Zt3CTv3sGJ74Ux62B09BJs+CBSeIKATifE7dhPDPrMOjb29TJYt7baxIiFQeAKl6GVg0n+HWRuUy+AVjb0XGnnO627b30Cg8IQAg0RKPnik6EUg61BGScls1XLuQxJBoPAgf6c6MSnp3/+Q8HuyysoG7rMM53nIqsBIJxAoPD5T/OpNylEfdORZ3amTeyz0wpmZwpsDgcLjL7l37mZduYqWn7Jjb43hQ3XcXOW0NOH9gcKDwuMjeXcfZF25Si0qQidqu4wn2PbUnTQRdkGh8CB8pPD5y/z7D1k+1mg0hg9VcrBX6mWnZGcLgzpD4UH4QlVsXO7tgKKXrzj+V9HMTHVAP83RI1WcYQBMKDwIr2FUVFYnJhY+e1H86g3HE6SwcnhLS0ksVsneTkFfH6unCwDAmZh0zy2LofAgPIZJpVXFxhY8flb68SNruUM7kcEr4szNJSQlcCYmNnt3wTsJhQfpJMSwzxXfflTF/apJTm6/CJV62fV/EADvnjgCQ7iLBOpDBqsPGcz6XJuWXpOYRCkobGQwalNSKXn55JwceItgiwcRAtSiItDUBABgUqgMEun3W1NBgRWICQKFB4FA/g4M7weBQOFBIFB4EAgECg8CgcKDQCBQeBAIFB4EAoHCg0Cg8CAQCBQeBAKFB4FA4UEgECg8CAQKDwKBQOFBIFB4EAgECg8CgcKDQCBQeBAIFB4EAoUHgUCg8CAQKDwIBAKFB4FA4UEgkHbB370TmpqaCguL8vLy68h1VCoVg8HgFHAGBvp6erqSklDzECg8npKenvHw0ePQ0LAf4RG1tbUtT8DhcH2cnQYM6O/qMqFPHycJCQleXTonJ/f8hUtMJnPtmlWGhgY8/2lv3r57/vylnZ3t0iWLpKSkuMnq69fvAXfvGRkZrli+VEFBQTD1XVJSevjIMSaTuXLFMktLC8Fc9Iqvn5//dV0dnYsXzmpqagjmopGRUTdu3tbS0ly7ZhUOh+Nt5hQK5eatO1gsdq6HeycfgyYmjYd/n0I+jh41skMFsLS0OH3qeF1NBU8KYPP/TTysrCwbG6i8/XVJCbEyMjKs/C9dPMdNVrnZ6cjTMHXKZN6Ws7U/Bq22b19n1kWNjAwZtFoBXDT8+2ekrsePGyuYX1qQl0UgEFgXnevhztvMiwpyHB17szJfu2ZV5zLhWX+vsrLSY67X0OGjPnwM6tAXU1JS167baNvL8eGjx1yWoby8IjExifU5OTmlsLCIt++56JiY+vp61uefPyO5yepnZGRdXR3r85Onz27euiOARuDgoSPh4T+RrkFubp4ALnr+wiV0fyE2Nk4AFw2PiKiurmZ9DgoO4WHOubl5I0ePi/r/dvYfg4KFaVxJTU3r239wwN17Lf+lpKRkbW01dOjgSRPdRo0c4ejYW1FRseVp2dk5M2d5rF23saGhodPFYPsuN1m1kj+TV5mzfX3T5q1FRcV8fRajo2MOHjrK1/vD8VX46PFTdIrvVX8BCA95P7J95v45HzFqbHJyCpLiMmG80MZ4WVnZI0aNZXtu+vRxnjzJbeSI4U5Ojmx2lIaGhvj4hA8fg+7dfxgTE4v+15mz56urq/39rnQ30wuRWL5y1dqnTx7wKX8Gg7Fk2UoGgyHg33X9xk0KhYJOCbh7/9DB/Xg8XuzqKC7ul4vbZHQ3auECz4MH9gmnxaPT6bPc56JVZ21t9eb1i/Dvn7dv29Knj3NLCUlLSzs42G/ZvDE68kfQx7cDBvRD//fGzds7d+3thmauZ89f8K/D+d+Bw0jvSGA0NTX5X7vBllhVVRVw977Y1c737+Gjx05Aq279ujVXfS912sDGrfBOnT4bGRmFHE50c/3xLWzc2DHt/PqI4cO+hIWcOH5UTk4OSTzmc6KkpLQbao9PHc7IyKgjR30E/3M+fAxC98oE3NvkIcEhoeNdJhKJ5UjK3j07Txw/yo01nivh0Wi04ydOIYeDBw+8f+82xyFcG0hISKxft+bdm0DEDCUjI8OlpV6sO5y8zZNOpwulkwkA8PVtFtjGDevQo82vX7+LS6W8DHzlNnEqYqqRlJQ8ddJnz+6dXGbLlfCev3iJvAakpaUvXzyPbrg6xJAhg549faijo62mpurvd1ldXa376E1TUwPpkPO8w7lv/0FkIC0tLS2wH1VYWPT8xUvWZ2Njo8OH/rO374Vq9PzEomru3X8wfYY7MkyVkZHxu3p57ZpV3OfMlfDCwr4gn8eNHWNlZclNbsOGDsnPzSwtzp89a2a3auiGDxu2fNkSfnQ4w8N/HvM5gajO7+plgf0oP/9riDnRy3OetLT0Iu8FyH8fPnpSXl4h4vXi53993vyFSGcBi8XeDbjp5TmPJ5lzJbyExER0k8WD0khKdk9XskMH95uY9EA6nKtWr+M+TxqNtmTZCuTpX7tm1YD+/QTzcxoaGq5dv4m0Egu8PAEAcz3ckdEEhUK5cfOWKNfIyVNnFi1ehsy44PH4588eTZs6hVf5c/WUV1RUIp91dXUApLMoKiqeP3caOXz67Pmt2wFc5rln7/5fv+JZn62sLPf9u1uQ46KcnFzWZzdXF319PQAAgUBwnz0T3Z40NTWJZnXs/+/gho1bkEN1dbU3r1501CWLj8JDT00ymY1QP9wwdsxo74VezdaITVu46XB+/x5+4uRppB9x8fxZeXl5oZhVvL2bf9TiRQuRz8nJKR11chIMm7ds371nH7pF+fDuNdukl5CFhzZgFhQUQPFwybGjhxDHbm46nFQqdcmyFUg3afWqFUOHDhbYr8jIyHz3/gPrs4lJD/TcUu/eDgMH9ueoT1GgsbFx+YrVPsdPIimmpiYhQe979bLj+bW4Ep6hQbP7f3BwKFQOlygrK58+dZz7Dueu3f8mJPwefpubm/23f68gf4XvVf/Gxt/dn4ULPNkG7Yu8mxu95y9eFhQUisjNr6+v9/TyvnTZF0mxte0Z/PGdmZkpPy7HlfAcHJoNxB+DgqOjY6B4uGTSRLe5Hu7I4abNW4uLSzqUw5cv306fOdfcybxwlueLYtqATqffvHUbMat4ec5nO2HWzOkaGurIs+5/7boo3HYajTZr9tzbd+4iKX37Ogd9eMsanYqc8Ng8VBYvXcFx9R2kQ5w4fkxbW4v1uayM2KEpdQqFsnT5SqSTuXzZkhHDhwmy8A8fPUG8jiZPmqijo812AhaLnTfXAzm8dv2mAHy126aurm7S5OlPnz1HUkYMH/buTSBfJ5O5Ep6Tk+PgwQORw+joGNeJU8rKiFA83KCurnbyxLHOdTh37tqblJSMjK8OHdwv4MJf9eNsVvnjBY0yseTk5L4MfCXEu00ikSa4Tnr/4SOS4ubqEvjyKTLzIYrCAwCcPnkcWRsKAAgL+9JvwOA3b99B/XDDrJkzZkyf1tEO56dPn5FOJgDgwvkzHXXf45Jfv+I/ffqMjC1bs79bWJiPHTNaFEwspaVlY8a5fv78FUnxmOP++NE9LBbL70tzKzwHB/t/dmxFp2Rn50xwmeQ2cSr690A6ypnTJ5CxUHs6nGQyedmKVYhVY8li7zGjRwm4zGjv5wVe89vwhVi8uLnRe/f+Q3p6huDvcH5+wagx49Eu/suWLr55ww/dkIiu8AAAe3bv3LJ5I1ti4KvXQ4aNdO470PeqPxz4dQItLc2jRw6hO5zooX9LdvyzOyUllfXZ2Njo6JGDgh8p3Qn4vRJaVla2pVkFzaSJbsjESWNj41W/awIubUZG5ohRYxHbL8sUdPHCWYE5TvHmMkcOHzh96nhL61lkZNSSpSt09XvM91z49t17oQ+jxQvP+XMnurkihxs3bWmtwxkcEnru/EXk8NzZU/weorQk4O59EonE+jx1ymQtLc02TpaWlkYr88bNWzQaTWBFjY9PGDFqbEZGJjpRQkIi9FOYwMrAM32vWb0yMuLbqJEjWv6rtrb21u2A8RMm6huaLF+x+mNQMFRgOzl39pSqqgrS4eQ4pV5XV7d8xWr01NmE8eMEX1R0q9WaWQWN90IvpFNXWlr28NETwZQzIuLn6LET8vPZ/T0YDMbceV4Cm1fkZcNqYWH+4f3roI9vWxtVl5SUXrrsO3rMBAMj0xUr14SEfoLSaht9fb1DB/9DDp88fdayw7l12z9paenI+T7HDgu+nN+/hyPRnywtLUaOGN6en4Zuz9HmUP7x6dPncRMmlpaWcfxvYWHRnLnzBbN2kfc92hHDh71/9yoxPmbL5o2tzT8WF5dcvHRlxMix/QYMfvDwEfK2hrRkkfcCtA2QrcMZFBxy4eJldAuprKws+EKi19ctXODZzqXZaBNLWNiXuLhffC3km7fv3CZNRfrDOBzuxfPHCb+ilZSUkHM+f/66bv0msRQeC2trqyOHD+RkpYWFBm3auL41v5vw8J+zZs8dNmI0EpYPwoaEhMSF82eQMRu6w1lTU7NsefOizHlz56DbEIFRWVmJdBTl5OQ857d3xdqY0aPQQXX5GhLi0eMnU6fNQux8SkpKL54/dnN1sbGx9r1yAX3mxUtXWoaKERvh/c5dUnLw4IHHjh5KS0n4/jVs08b1xsZGLU/7/Pmrc9+BFy9dgTLjSI8exvv37WnZ4dyydQdiIdDV1Tl5wkcoxbtx8zYSI3Ta1CnILEh73inoBRl3Au7xyQB+/catOR6eiP1GU1Pj/dvA4cOGsg6nT5u6Y/sfU2Kr16znMm6qkIWHpl+/PseOHkpPTXz29KHLhPFsdlsqlbpi5ZrDR45BmXFk5YplyIPC6nBev3Hr8pWrSMrpU8cRM4wgYQsltnChZ4e+7uU5H5mt5lMAsvLyCu9FS5ElbEZGhkEf3jo7O6HP2ffvbrRFikKhuHvMR0c3EmPhsZCSkpo00S3w5dP4uKiWIR6279glmJjKYgebu3NZGXHBwsXIf+e4z+bh4ugOERwSisyG2dhYo98O7UFNTXXG9Kn87m0iRgRLS4ugD2+ROP/ox/LWTX8LC3MkJTMza+48LyaT2UWEhx4E3g24+eb1CzY/2i1bt7dmdOrmWFiY7961o2W6trYW2rdT0GYVlMNX+80qf5hYFnkjn6OiovkXgMzBwT7447sePYw5/ldFReVewC20k937Dx+379jFp8JIC/dhGjd2zPevYeNdJiKuvaWlZXv27rt08VznmgW2XhDPu1WtXUswbFi/9tnzF9++/UAnnjxxrP3DKt5SXFyCduq/fuNWYOBrbpV81Q+9WJZXDBo04PnTRyoqbfXG7e17Xb50bo5Hc2/5mM8JJ6feM2dM72rCAwAYGOi/Dnzu3HcA0qUOuHv/6JGDnYjyjcP9sdkVMuLnFeihv4D9j5Ee0eWL5/v0G0SlUlkpM6ZPmzVzhrDqzv/adfSsV3x8Avd5Pnz0xOfYETU1VR6Wc8zoUY8f3WvPukT32bOiomLQ0WKXLF1pbWXVs6dNF+lqojE0NNi/by/6+f4U9rkT+cjLy6MDe5ZX8DiAXGVlc3AnwftksejZ02bXzu1IJ/PM6RPCqjUmk4mEEuMh/AhA9vzZo/avBj586D+0B0h1dfUs97lIQNsuJTwAwPx5Huh5zE4vZkf34Hk+N5iQkIR+WQjrXm3ftuXK5QubNq5/Hfi8bZdIvvLq9ZvMzCx+5MzbAGRqaqodirMsLS195/YNJNoiACApKXnBwiW8HblIi4jwsFhs/359kYV8SHC4jtLLzg4ZLoaHR6xauZxXJWxsbAyPiEAO7Wx7CvF2odeSCourV5udM6dPm7py5TJucouPT1izdgPrc3JyysegYN6G0+sQ6upq9wJuDR85FhmtPH32/MDBwzv/2d7VhMfWhtTUdHIi1dnZ8e6933NBga/e0Gi0TkeVZ+Pz56+IZy0ej7cVqvCETlZW9qvXb/4/tMZdvnSubbvFXxk2dMijx0+Q2OS+vv5CFB4AwMnJ8eyZk+g5mz179/fu7cArB3QRCtuMXvbb6eULUyZPQj5XVVW1vYatQ1zxbXZHdHN14ZWexZSrfteQybEZ06dyqToW6ABkz56/4PmGvh3Fy3PemtUr0V0erwWL2BYTdQXhEYnNwVqUlZU6l4mRkSE6mPyRoz48WegVGxt3737zrpEzZ07rzqpjMBho+4f3wgU8yXbG9KmamhqszyISgMzn2GG0SwCRWD57zjwymSw04dXV1S1ZuqJv/8G8cjVoamr69r15esrc3KzTWW1Y3xwlISMjk/ttLuvr69FRFXr1snN1mdCdhff4yVMkyrWDgz2vpt3YHKz9r90Q+rpNGRmZgDs3jYwMkZSoqGi0Y7qghbd7zz7fq/4RET+XLF3x777/uC/H6zdvs7KykcOBAwZ0OquJbq59+zojhydPnXny9Bk3Zdu4aWt4+E/kcMf2Ld1zZxUEP7/rqObOi4c5L160ELm3Qg9AxkJLSzPg9k30OOj2nbunTp8VjvBSU9OQz3v//W/N2g3cbPFeW1u7eUuzvcjCwpybvYckJCTOnTklKyuLdM09vRYFBYd0Lrd9+w+cPXcBPbrjhx+DGJGYmITcTEVFRY85s3mYuampCTpYq4jEeO/fvy86wjcAYOu2f7iME9FJ4Xl6zkUfnj13YcxYl87FiiKTyTNneaD37N20cT03m9wCAJycHHf+sw3dMXZ1m9LR2V4ajbZ8xeo9e5tDU2pqalw4fwZ0b9CDi1kzp6NnX3nCokXNI0ZhBSDj2BQvW7oYPcrlMk5EJ4U3c8Z0f78r6EBooZ/CHJ3779t/oENz/PHxCSNGjXv77j2SMmzokIULPLm/Uzv/2T7HfTZaRQu9l7jPmd9OW9nXr9/7DxyKjqSPxWIf3r+rp6fbnVVHJpPvBNzluVkFjZurCzKmEkoAstY4ddJn0KDmEVBhYZG7xzw6nS5Q4QEAFnjNf/L4PjrQQG1t7Z69+80sbDZs3BIVFd32TH9kZNTiJcud+gyIiGgePhkZGd65fYMnIygJCQm/q5fcXF3QiffuPzC37Llu/aaoqGiO32IwGIGvXk+aPH3QkOGxsXFo1d2+dQ0dNrt7cu/+Q2QnVycnx379+vD8EtLS0ug3r4ADkLUBBoO5e+cW+s375cu3TseJkGhicvWr0tLS58z15Pgc6+hoDxo40MLCXF9fD4dTkJSUJJMpxcXFKSmp33+Et/Q2MjU1eR34nLebszQ0NCxfsZrjW9PY2MjJ0dHIyFBJicBg1JNIpKSk5KjoGCQmB4KamuqD+wEdXWnWNvcfPJzt/tuCN3vWzLsBNwXw6GRkZJpZNDv7JifGoSMvtGu0M3DIjx+/3XcuXjiL7n3xkMLCoh6mloj79a2b19AbuXT09qqpqRJLeRY7LCzsy+ixE9Cu4df8fTuzP3MTk8blH41SvWf3Ti4nlF1dJpQU5XFfGI5/N677ddrbfdTIEdmZqTwv0v17t5FLuM+exacfzvaXkfaH82pK0q8OfT3hV/PrlUAgVJPK+FdUtAVropsrN7dXXV2Nt2U7e+YkW4PRiUwkedIE792z81ds5Px5HtLSHfZBMzMzvX3r2ovnj5HJU54zf55HbPTP5cuWdOjtYG5u5u935d3bQPQ0Dq/Q0W7euVpg40YtLU1kX1gsFttyK5+/DvBQL4uZnVi31X6WLWtuS5E1UO3H0KC5ynra8HhFz6qVyxd4NUfjpVAonchEau+enTwpjaqqypTJk+bP81BTUyWRqpC9mloDj8ePGzvmwH//njl1wt6+F5dmzL+Cxyu6uIyfN3eOqqpK28XDYrET3Vx37dp+7uwpR8fefCqYgYF+RUVFWnrGoIEDjvscUVBQEIDwZGVlTUyMo6KicTjc2TMnnBwdO/ay0NFJTU1PSk7u2dPm8sXzfBWesZERy6dCX1/v5Amfjq4F0dPTpdFoKSkpNjbWly+e09Dg8Tt9zJhR4eE/s7Kz5eTkjhw+6NjbQdBjvNYgEst/hIdnZmbl5eVXVVXR6YzGxkZFRZyKioqJSQ8rS0tnZ0cMBiOsgXJRUXF0TExKSiqJVFVbWystLU0g4LW1te1sbXv1shXAZjHiC4PBQOZI+U19fb1gthDpnPkgNjZOX1+/cz01fgkPAoG0gSS8BRAIFB4EAoUHgUCg8CAQKDwIBAKFB4FA4UEgECg8CAQKDwKBQOFBIFB4EAgUHgQCgcKDQKDwIBAIFB4EAoUHgUD+yv8AGyYkcqz2aDcAAAAASUVORK5CYII=";
 const VAPID_PUBLIC_KEY="BNDoASPXHb0JRhX2qlXsghHoq1OW3Zq4wne7yRGhxmPmz_ypIPUSBGId08sNRj_sdGuBZaERVixa0j7frhvBXoE";
@@ -1310,7 +1350,7 @@ const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZ
 let db=null;
 try{db=supabase.createClient(SB_URL,SB_KEY);}catch(err){db=null;}
 
-let jobs=[],customers=[],subs=[],profiles=[],properties=[],estimates=[],invoices=[],estItems={},invItems={},recurring=[],emailEvents=[];
+let jobs=[],customers=[],subs=[],profiles=[],properties=[],estimates=[],invoices=[],estItems={},invItems={},recurring=[],emailEvents=[],pendingPhotos=[];
 let invoicedJobIds=new Set(),jobInvoiceMap={},jobInvoiceIds={},invoiceItemJobLinks=[],services=[],costRequests=[];
 let subPayments=[],subPaymentJobs=[],subPayLedgerReady=false,payoutSaving=false;
 const inviteSubId=new URLSearchParams(window.location.search).get('invite');
@@ -1326,7 +1366,7 @@ let readyInvoiceOpen=false,quoteHistoryOpen=false;
 let currentUser=null,currentProfile=null,currentSubId=null;
 const BIZ_TZ='America/Boise';
 let calYear=Number(bizYMD().slice(0,4)),calMonth=Number(bizYMD().slice(5,7))-1,calSelected=null;
-let currentPhotoJobId=null;
+let currentPhotoJobId=null,currentPhotoKind='after';
 let jobMessageWatchId=null,jobMessagePoll=null,jobMessageChannel=null,jobMessagePhotoPath=null;
 
 // ── AUTH ──────────────────────────────────────────────────────────────────
@@ -1648,7 +1688,7 @@ async function doSetNewPassword(){
   const{data:{session}}=await db.auth.getSession();
   if(session)await afterLogin(session.user);
 }
-async function doSignOut(){if(notifChannel){db.removeChannel(notifChannel);notifChannel=null;}recoveryMode=false;await db.auth.signOut();jobs=[];customers=[];subs=[];profiles=[];properties=[];estimates=[];invoices=[];emailEvents=[];recurring=[];services=[];costRequests=[];invoiceItemJobLinks=[];notifications=[];subPayments=[];subPaymentJobs=[];subPayLedgerReady=false;currentUser=null;currentProfile=null;currentSubId=null;}
+async function doSignOut(){if(notifChannel){db.removeChannel(notifChannel);notifChannel=null;}recoveryMode=false;await db.auth.signOut();jobs=[];customers=[];subs=[];profiles=[];properties=[];estimates=[];invoices=[];emailEvents=[];recurring=[];services=[];costRequests=[];invoiceItemJobLinks=[];notifications=[];subPayments=[];subPaymentJobs=[];pendingPhotos=[];subPayLedgerReady=false;currentUser=null;currentProfile=null;currentSubId=null;}
 function switchAuthTab(tab,el){
   document.querySelectorAll('.auth-tab').forEach(t=>{t.classList.remove('active');t.style.display='';});
   if(el)el.classList.add('active');
@@ -1661,7 +1701,7 @@ function switchAuthTab(tab,el){
 // ── DATA ──────────────────────────────────────────────────────────────────
 async function loadAll(){
   if(currentProfile?.role==='admin'){
-    await Promise.allSettled([fetchJobs(),fetchCustomers(),fetchSubs(),fetchProfiles(),fetchProperties(),fetchEstimates(),fetchInvoices(),fetchEmailEvents(),fetchRecurring(),fetchInvoicedJobIds(),fetchSubPayments(),fetchServices(),fetchCostRequests()]);
+    await Promise.allSettled([fetchJobs(),fetchCustomers(),fetchSubs(),fetchProfiles(),fetchProperties(),fetchEstimates(),fetchInvoices(),fetchEmailEvents(),fetchRecurring(),fetchInvoicedJobIds(),fetchSubPayments(),fetchServices(),fetchCostRequests(),fetchPendingPhotos()]);
     return;
   }
   customers=[];profiles=[];properties=[];estimates=[];invoices=[];emailEvents=[];recurring=[];services=[];subPayments=[];subPaymentJobs=[];invoiceItemJobLinks=[];
@@ -2387,6 +2427,7 @@ function renderDashboard(){
   if(!weekAll.length)weekHtml=`<div class="widget-empty">Nothing scheduled this week</div>`;
   else if(!weekReal.length)weekHtml=`<div class="widget-empty" style="padding-bottom:8px">No one-off jobs this week — just maintenance below</div>`+weekHtml;
   document.getElementById('w-week').innerHTML=weekHtml;
+  renderPendingWidget();
 }
 
 // ── JOBS ──────────────────────────────────────────────────────────────────
@@ -3591,6 +3632,7 @@ function openMoreMenu(){
     document.body.appendChild(overlay);
   }
   const items=[
+    {icon:ICONS.camera,label:'Photos to file',sub:'Review photos before they go on a job',fn:"closeTrash();showView('pending-photos',null);"},
     {icon:ICONS.wrench,label:'Subcontractors',sub:'Manage subs, invite, payouts',fn:"closeTrash();showView('subs',null);renderSubsList();"},
     {icon:ICONS.chart,label:'Reports',sub:'Revenue, profit, payouts',fn:"closeTrash();showView('payments',null);renderPayments();"},
     {icon:ICONS.calendar,label:'Notification Status',sub:'Check or enable push alerts',fn:"openNotifDiagnostics();"},
@@ -5403,6 +5445,12 @@ function pickSendRecipient(cust,kind,docLabel,opts){
     const cardBox=document.getElementById('sendto-card');
     if(cardBox)cardBox.checked=false;
     if(cardRow)cardRow.style.display=(kind==='invoice'&&opts&&opts.allowCard)?'block':'none';
+    const photoRow=document.getElementById('sendto-photo-row');
+    const includePhotos=document.getElementById('sendto-include-photos');
+    const attachPhotos=document.getElementById('sendto-attach-photos');
+    if(photoRow)photoRow.style.display=kind==='invoice'?'block':'none';
+    if(includePhotos)includePhotos.checked=!(opts&&opts.includePhotos===false);
+    if(attachPhotos)attachPhotos.checked=!!(opts&&opts.attachPhotos);
     openModal('sendto');
   });
 }
@@ -5425,6 +5473,8 @@ function confirmSendTo(){
   const pick=_sendPick;
   const resolve=pick&&pick.resolve;
   choice.includeCard=!!(pick&&pick.kind==='invoice'&&pick.allowCard&&document.getElementById('sendto-card')?.checked);
+  choice.includePhotos=!!(pick&&pick.kind==='invoice'&&document.getElementById('sendto-include-photos')?.checked);
+  choice.attachPhotos=!!(pick&&pick.kind==='invoice'&&document.getElementById('sendto-attach-photos')?.checked);
   _sendPick=null;
   closeModal('sendto');
   if(resolve)resolve(choice);
@@ -5962,7 +6012,7 @@ async function openInvDetail(id){
       ${inv.notes?`<div style="margin-top:12px;font-size:12px;color:var(--ink2);border-top:1px solid var(--line);padding-top:10px;white-space:pre-wrap">${escBlock(inv.notes)}</div>`:''}
       ${invoiceCardLinkHTML(inv)}
     </div>
-    ${currentProfile?.role==='admin'?`<div class="detail-card" id="inv-photo-block"><div class="detail-section-lbl">Job photos</div><div id="inv-photo-grid" style="font-size:12.5px;color:var(--ink3)">Loading photos…</div><label style="display:flex;gap:10px;align-items:center;min-height:44px;margin-top:10px;font-size:13px;color:var(--ink2);cursor:pointer"><input type="checkbox" id="inv-include-photos-detail" ${invoiceIncludePhotos(inv)?'checked':''} style="width:22px;height:22px;flex-shrink:0" onchange="setInvoiceIncludePhotos('${inv.id}',this.checked)"> Include job photos</label><div style="font-size:11.5px;color:var(--ink3);line-height:1.4">Checked invoices email these completion photos to the client. Nothing else from the job is included.</div></div>`:''}
+    ${currentProfile?.role==='admin'?`<div class="detail-card" id="inv-photo-block"><div class="detail-section-lbl">Job photos</div><div id="inv-photo-grid" style="font-size:12.5px;color:var(--ink3)">Loading photos…</div><label style="display:flex;gap:10px;align-items:center;min-height:44px;margin-top:10px;font-size:13px;color:var(--ink2);cursor:pointer"><input type="checkbox" id="inv-include-photos-detail" ${invoiceIncludePhotos(inv)?'checked':''} style="width:22px;height:22px;flex-shrink:0" onchange="setInvoiceIncludePhotos('${inv.id}',this.checked)"> Email photo links</label><label style="display:flex;gap:10px;align-items:center;min-height:44px;font-size:13px;color:var(--ink2);cursor:pointer"><input type="checkbox" id="inv-attach-photos-detail" ${invoiceAttachPhotos(inv)?'checked':''} style="width:22px;height:22px;flex-shrink:0" onchange="setInvoiceAttachPhotos('${inv.id}',this.checked)"> Attach photo files</label><div style="font-size:11.5px;color:var(--ink3);line-height:1.4">Links stay in the message. Files are compressed JPEGs next to the PDF. Above about 5 MB, the extra photos stay as links. Nothing else from the job is included.</div></div>`:''}
     ${invoiceTimelineHTML(inv)}
     <div class="action-row">
       ${inv.status!=='Paid'&&inv.status!=='Cancelled'?`<button class="action-btn ab-green" onclick="openInvoicePaid('${inv.id}')">${ICONS.dollar} Mark as Paid</button>`:''}
@@ -6237,6 +6287,7 @@ async function sendEmailViaResend(to,subject,htmlBody,pdfBlob,pdfFilename,cc,met
   if(meta&&meta.estimate_id)body.estimate_id=meta.estimate_id;
   if(meta&&meta.job_id)body.job_id=meta.job_id;
   if(meta&&meta.idempotency_key)body.idempotency_key=meta.idempotency_key;
+  if(meta&&Array.isArray(meta.attachments)&&meta.attachments.length)body.attachments=meta.attachments;
   const{data,error}=await db.functions.invoke('send-email',{body});
   if(error||(data&&data.error))throw new Error(await resendErrorMessage(error,data));
   if(!data||!data.id)throw new Error('The email provider did not confirm the send.');
@@ -6329,7 +6380,7 @@ async function emailInvoice(id){
   try{
     const inv=invoices.find(x=>x.id===id);if(!inv)return;
     const cust=customers.find(c=>c.id===inv.customer_id)||inv.customers||{};
-    const choice=await pickSendRecipient(cust,'invoice',inv.invoice_number,{allowCard:invoiceCanTakeCard(inv)});
+    const choice=await pickSendRecipient(cust,'invoice',inv.invoice_number,{allowCard:invoiceCanTakeCard(inv),includePhotos:invoiceIncludePhotos(inv),attachPhotos:invoiceAttachPhotos(inv)});
     if(!choice||!choice.to||!choice.to.length)return;
     const sentRecord=encodeSentTo(choice);
     if(!sentRecord){toast('Add a To address before sending.');return;}
@@ -6338,10 +6389,18 @@ async function emailInvoice(id){
     const result=await getInvoicePdfFile(id);
     if(!result){toast('Could not generate the PDF. The email was not sent.');return;}
     const subject=`Invoice ${inv.invoice_number} from Sumak Lawncare`;
+    const wantLinks=!!choice.includePhotos;
+    const wantFiles=!!choice.attachPhotos;
+    await rememberInvoicePhotoChoice(id,wantLinks,wantFiles);
     let photoHtml='';
-    if(invoiceIncludePhotos(inv)){
+    let photoFiles=[];
+    let photoNote='';
+    if(wantLinks||wantFiles){
       const loaded=await loadInvoiceData(id);
-      photoHtml=await invoicePhotoEmailHTML(inv,loaded&&loaded.items);
+      const packed=await invoicePhotoMail(inv,loaded&&loaded.items,result.blob.size,{linkAll:wantLinks,attach:wantFiles});
+      photoHtml=packed.html;
+      photoFiles=packed.attachments;
+      photoNote=packed.note||'';
     }
     const htmlBody=`<div style="font-family:Arial,sans-serif;font-size:14px;color:#333;line-height:1.6">
       <p>Hi ${esc(cust.name||'')},</p>
@@ -6351,11 +6410,11 @@ async function emailInvoice(id){
       <p>Thank you for your business!</p>
       <p style="margin-top:20px">Juan Diego Sotomayor<br>Sumak Lawncare<br>208-695-7239 · office@sumaklawncare.com</p>
     </div>`;
-    confirmed=await sendEmailViaResend(choice.to,subject,htmlBody,result.blob,result.filename,choice.cc,{kind:'invoice',invoice_id:id,idempotency_key:sendAttemptId('invoice',id)});
+    confirmed=await sendEmailViaResend(choice.to,subject,htmlBody,result.blob,result.filename,choice.cc,{kind:'invoice',invoice_id:id,idempotency_key:sendAttemptId('invoice',id),attachments:photoFiles});
     if(!confirmed||!confirmed.id)throw new Error('The email provider did not confirm the send.');
     clearSendAttempt('invoice',id);
     const saved=await markInvoiceSent(id,sentRecord);
-    if(saved)toast(confirmed.already?`Already emailed to ${who}`:`✓ Invoice emailed to ${who}`);
+    if(saved)toast((confirmed.already?`Already emailed to ${who}`:`✓ Invoice emailed to ${who}`)+(photoNote?' '+photoNote:''));
     openInvDetail(id);
   }catch(e){
     console.error('emailInvoice',e);
@@ -6670,15 +6729,19 @@ async function writeInvoiceRow(editId,payload){
     return db.from('invoices').insert(body).select().single();
   };
   let res=await run(payload);
-  const msg=res.error&&res.error.message||'';
-  if(res.error&&/include_job_photos/i.test(msg)){
-    const copy={...payload};
-    delete copy.include_job_photos;
-    res=await run(copy);
+  let body={...payload};
+  for(let attempt=0;attempt<3&&res.error;attempt++){
+    const err=res.error.message||'';
+    let dropped=false;
+    if(/include_job_photos/i.test(err)&&Object.prototype.hasOwnProperty.call(body,'include_job_photos')){delete body.include_job_photos;dropped=true;}
+    if(/attach_job_photos/i.test(err)&&Object.prototype.hasOwnProperty.call(body,'attach_job_photos')){delete body.attach_job_photos;dropped=true;}
+    if(!dropped)break;
+    res=await run(body);
   }
   return res;
 }
 function invoiceIncludePhotos(inv){return !inv||inv.include_job_photos!==false;}
+function invoiceAttachPhotos(inv){return !!(inv&&inv.attach_job_photos===true);}
 function invoiceLinkedJobIds(inv,items){
   const ids=[];
   const add=id=>{if(id&&!ids.includes(id))ids.push(id);};
@@ -6704,7 +6767,8 @@ async function saveInvoice(sendNow){
     if(linked&&String(linked.address||'').trim())invAddr=String(linked.address).trim();
   }
   const includeBox=document.getElementById('inv-include-photos');
-  const payload={customer_id:custId,job_id:jobId,address:invAddr||null,status:document.getElementById('inv-status').value,due_date:document.getElementById('inv-due').value||null,tax_rate:tax,tax_amount:taxAmt,subtotal:sub,total,notes:document.getElementById('inv-notes').value.trim()||null,include_job_photos:includeBox?!!includeBox.checked:true};
+  const attachBox=document.getElementById('inv-attach-photos');
+  const payload={customer_id:custId,job_id:jobId,address:invAddr||null,status:document.getElementById('inv-status').value,due_date:document.getElementById('inv-due').value||null,tax_rate:tax,tax_amount:taxAmt,subtotal:sub,total,notes:document.getElementById('inv-notes').value.trim()||null,include_job_photos:includeBox?!!includeBox.checked:true,attach_job_photos:attachBox?!!attachBox.checked:false};
   const conflicts=duplicateInvoiceConflicts(draftInvoiceJobIds(),editId||null);
   if(conflicts.length){
     const ok=await askDuplicateInvoiceOverride(conflicts);
@@ -6746,6 +6810,8 @@ async function editInv(id){
     document.getElementById('inv-notes').value=inv.notes||'';
     const photoBox=document.getElementById('inv-include-photos');
     if(photoBox)photoBox.checked=inv.include_job_photos!==false;
+    const attachBox=document.getElementById('inv-attach-photos');
+    if(attachBox)attachBox.checked=inv.attach_job_photos===true;
     renderInvLineItems();
   },60);
 }
@@ -6771,29 +6837,73 @@ async function signedJobPhotoUrl(path,seconds){
 }
 const INVOICE_EMAIL_PHOTO_TTL=60*60*24*30;
 function safeUrlAttr(url){return String(url||'').replace(/"/g,'%22').replace(/</g,'');}
+function photoApi(){
+  const api=window.SumakPhotos;
+  if(!api||typeof api.normalizePhotoKind!=='function')throw new Error('Photo tools are still loading. Wait a second and try again.');
+  return api;
+}
+function photoKindOf(row){
+  try{return photoApi().normalizePhotoKind(row&&row.kind)||'other';}catch(e){return 'other';}
+}
+function safeDomId(id){return /^[0-9a-f-]{36}$/i.test(String(id||''))?String(id):'';}
+async function loadJobPhotoRows(apply){
+  let res=await apply(db.from('job_photos').select('id,job_id,url,created_at,kind'));
+  const msg=res.error&&res.error.message||'';
+  if(res.error&&/kind/i.test(msg))res=await apply(db.from('job_photos').select('id,job_id,url,created_at'));
+  if(res.error){console.error('job_photos',res.error);return [];}
+  return res.data||[];
+}
+async function signJobPhotoRows(rows,seconds){
+  const signed=await Promise.all((rows||[]).map(async p=>{
+    const path=jobPhotoStoragePath(p.url);
+    const signedUrl=await signedJobPhotoUrl(path,seconds);
+    return signedUrl?{...p,kind:photoKindOf(p),signedUrl}:null;
+  }));
+  return signed.filter(Boolean);
+}
 async function jobPhotosForJobs(jobIds,seconds){
   const ids=(jobIds||[]).filter(Boolean);
   if(!ids.length)return [];
-  const{data,error}=await db.from('job_photos').select('id,job_id,url,created_at').in('job_id',ids).order('created_at');
-  if(error){console.error('job_photos',error);return [];}
-  const rows=await Promise.all((data||[]).map(async p=>{
-    const path=jobPhotoStoragePath(p.url);
-    const signedUrl=await signedJobPhotoUrl(path,seconds);
-    return signedUrl?{...p,signedUrl}:null;
-  }));
-  return rows.filter(Boolean);
+  const rows=await loadJobPhotoRows(q=>q.in('job_id',ids).order('created_at'));
+  return signJobPhotoRows(rows,seconds);
 }
 let invoiceDetailPhotos=[];
+function photoKindOptions(selected){
+  return ['before','after','other'].map(kind=>`<option value="${kind}" ${kind===selected?'selected':''}>${kind==='before'?'Before':kind==='after'?'After':'Other'}</option>`).join('');
+}
+function photoGroupsHTML(photos,{editable,jobId,openFn}){
+  const api=window.SumakPhotos;
+  const groups=api?api.groupPhotos(photos):{before:[],after:[],other:photos||[]};
+  const order=['before','after','other'];
+  const labels={before:'Before',after:'After',other:'Other'};
+  let index=0;
+  return order.map(key=>{
+    const rows=groups[key]||[];
+    if(key==='other'&&!rows.length)return '';
+    const cells=rows.map(p=>{
+      const i=index++;
+      const id=safeDomId(p.id);
+      const ownJob=safeDomId(p.job_id||jobId);
+      const select=editable&&id?`<select class="photo-kind" aria-label="Photo type" onchange="setJobPhotoKind('${id}','${ownJob}',this.value)">${photoKindOptions(photoKindOf(p))}</select>`:'';
+      const del=editable&&id&&ownJob?`<button class="photo-del" type="button" onclick="event.stopPropagation();deletePhoto('${id}','${ownJob}')">×</button>`:'';
+      return `<div class="photo-cell"><div class="photo-thumb"><img src="${safeUrlAttr(p.signedUrl)}" alt="${labels[key]} photo" loading="lazy" onclick="${openFn}(${i})">${del}</div>${select}</div>`;
+    }).join('');
+    const empty=!rows.length?'<div class="photo-empty">None yet</div>':'';
+    return `<div class="photo-group"><div class="photo-group-lbl">${labels[key]}</div>${rows.length?`<div class="photo-grid">${cells}</div>`:empty}</div>`;
+  }).join('');
+}
 async function renderInvoiceJobPhotos(inv,items){
   const grid=document.getElementById('inv-photo-grid');
   if(!grid||currentProfile?.role!=='admin')return;
   const ids=invoiceLinkedJobIds(inv,items);
-  if(!ids.length){invoiceDetailPhotos=[];grid.textContent='Link this invoice to a job to show its completion photos.';return;}
+  if(!ids.length){invoiceDetailPhotos=[];grid.textContent='Link this invoice to a job to show its before and after photos.';return;}
   const photos=await jobPhotosForJobs(ids,60*60);
   if(!document.getElementById('inv-photo-grid'))return;
-  invoiceDetailPhotos=photos;
-  if(!photos.length){grid.textContent='No completion photos on the linked job yet.';return;}
-  grid.innerHTML=`<div class="photo-grid">${photos.map((p,i)=>`<div class="photo-thumb"><img src="${safeUrlAttr(p.signedUrl)}" alt="Job photo" loading="lazy" onclick="openInvoicePhoto(${i})"></div>`).join('')}</div>`;
+  let ordered=photos;
+  try{ordered=photoApi().orderedForEmail(photos);}catch(e){}
+  invoiceDetailPhotos=ordered;
+  if(!ordered.length){grid.innerHTML='<div class="photo-group"><div class="photo-group-lbl">Before</div><div class="photo-empty">None yet</div></div><div class="photo-group"><div class="photo-group-lbl">After</div><div class="photo-empty">None yet</div></div>';return;}
+  grid.innerHTML=photoGroupsHTML(ordered,{editable:true,openFn:'openInvoicePhoto'});
 }
 function openInvoicePhoto(i){
   if(!invoiceDetailPhotos.length)return;
@@ -6813,22 +6923,125 @@ async function setInvoiceIncludePhotos(id,on){
     return;
   }
   if(inv)inv.include_job_photos=want;
-  toast(want?'Job photos will be included':'Job photos will be left off the email');
+  toast(want?'Photo links will be included':'Photo links will be left off the email');
 }
-async function invoicePhotoEmailHTML(inv,items){
-  if(!invoiceIncludePhotos(inv))return '';
+async function setInvoiceAttachPhotos(id,on){
+  const want=!!on;
+  const{error}=await db.from('invoices').update({attach_job_photos:want}).eq('id',id);
+  const inv=invoices.find(x=>x.id===id);
+  if(error){
+    if(inv){
+      const box=document.getElementById('inv-attach-photos-detail');
+      if(box)box.checked=invoiceAttachPhotos(inv);
+    }
+    toast(/attach_job_photos/i.test(error.message||'')?'Photo files need the new database column. Run the photo migration.':'Could not save the photo setting yet');
+    return;
+  }
+  if(inv)inv.attach_job_photos=want;
+  toast(want?'Photo files will be attached':'Photo files will be left off the email');
+}
+async function rememberInvoicePhotoChoice(id,includePhotos,attachPhotos){
+  const saved=await writeInvoiceRow(id,{include_job_photos:!!includePhotos,attach_job_photos:!!attachPhotos});
+  const inv=invoices.find(x=>x.id===id);
+  if(!saved.error&&inv){
+    inv.include_job_photos=!!includePhotos;
+    inv.attach_job_photos=!!attachPhotos;
+  }
+}
+function photoLinkBlocks(photos){
+  const api=photoApi();
+  const groups=api.groupPhotos(photos);
+  const block=(label,rows)=>{
+    if(!rows.length)return '';
+    const thumbs=rows.map(p=>{
+      const href=safeUrlAttr(p.signedUrl);
+      return `<a href="${href}" style="display:inline-block;margin:4px"><img src="${href}" alt="${label} photo" width="160" height="160" style="width:160px;height:160px;object-fit:cover;border-radius:8px;border:0"></a>`;
+    }).join('');
+    return `<div style="font-size:12px;font-weight:700;margin:8px 0 4px">${label}</div>${thumbs}`;
+  };
+  return block('Before',groups.before)+block('After',groups.after)+block('Other',groups.other);
+}
+async function compressImageBlob(blob){
+  const api=photoApi();
+  const longEdge=api.PHOTO_LONG_EDGE||1600;
+  const quality=(api.PHOTO_JPEG_QUALITY||80)/100;
+  const bitmap=await createImageBitmap(blob);
+  try{
+    const long=Math.max(bitmap.width,bitmap.height)||1;
+    const scale=Math.min(1,longEdge/long);
+    const w=Math.max(1,Math.round(bitmap.width*scale));
+    const h=Math.max(1,Math.round(bitmap.height*scale));
+    const canvas=document.createElement('canvas');
+    canvas.width=w;canvas.height=h;
+    const ctx=canvas.getContext('2d');
+    ctx.drawImage(bitmap,0,0,w,h);
+    const out=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('Could not compress that photo')),'image/jpeg',quality));
+    return out;
+  }finally{
+    if(bitmap.close)bitmap.close();
+  }
+}
+async function invoicePhotoMail(inv,items,pdfBytes,opts){
+  const api=photoApi();
   const photos=await jobPhotosForJobs(invoiceLinkedJobIds(inv,items),INVOICE_EMAIL_PHOTO_TTL);
-  const shown=photos.slice(0,24);
-  if(!shown.length)return '';
-  const thumbs=shown.map(p=>{
-    const href=safeUrlAttr(p.signedUrl);
-    return `<a href="${href}" style="display:inline-block;margin:4px"><img src="${href}" alt="Job photo" width="160" height="160" style="width:160px;height:160px;object-fit:cover;border-radius:8px;border:0"></a>`;
-  }).join('');
-  const more=photos.length>shown.length?`<div style="font-size:12px;color:#777;margin-top:6px">${photos.length-shown.length} more photos are on file with the office.</div>`:'';
-  return `<div style="margin:16px 0"><div style="font-size:13px;font-weight:700;margin-bottom:6px">Photos from the job</div>${thumbs}${more}<div style="font-size:12px;color:#777;margin-top:6px">Photo links stay available for 30 days.</div></div>`;
+  const ordered=api.orderedForEmail(photos).slice(0,api.PHOTO_EMAIL_MAX||24);
+  const linkAll=!!(opts&&opts.linkAll);
+  const attach=!!(opts&&opts.attach);
+  let attached=[];
+  let linked=ordered;
+  if(attach){
+    const ready=[];
+    for(const photo of ordered){
+      try{
+        const res=await fetch(photo.signedUrl);
+        if(!res.ok)throw new Error('fetch');
+        const blob=await compressImageBlob(await res.blob());
+        ready.push({...photo,bytes:blob.size,blob});
+      }catch(e){
+        ready.push({...photo,bytes:Number.POSITIVE_INFINITY,blob:null});
+      }
+    }
+    const plan=api.planPhotoAttachments(ready,{pdfBytes:pdfBytes||0});
+    attached=plan.attached.filter(p=>p.blob);
+    const attachedIds=new Set(attached.map(p=>p.id));
+    linked=ordered.filter(p=>!attachedIds.has(p.id));
+  }
+  const files=[];
+  for(const photo of attached){
+    files.push({filename:photo.filename,content:await blobToBase64(photo.blob)});
+  }
+  const shown=(linkAll?ordered:linked).slice(0,24);
+  const blocks=shown.length?photoLinkBlocks(shown):'';
+  const fileNames=files.map(f=>esc(f.filename)).join(', ');
+  let note='';
+  let intro='';
+  if(files.length){
+    intro=`<div style="font-size:13px;margin-bottom:6px">Before and after photos are attached: ${fileNames}.</div>`;
+    note=`${files.length} photo file${files.length===1?'':'s'} attached.`;
+  }
+  if(attach&&linked.length){
+    intro+=`<div style="font-size:12px;color:#666;margin-bottom:6px">${linked.length} more ${linked.length===1?'photo is':'photos are'} linked below so the email stays small enough for the mailbox.</div>`;
+    note+=(note?' ':'')+`${linked.length} linked.`;
+  }
+  if(!blocks&&!intro)return {html:'',attachments:files,note};
+  const tail=blocks?'<div style="font-size:12px;color:#777;margin-top:6px">Photo links stay available for 30 days.</div>':'';
+  return {html:`<div style="margin:16px 0"><div style="font-size:13px;font-weight:700;margin-bottom:6px">Photos from the job</div>${intro}${blocks}${tail}</div>`,attachments:files,note};
 }
-function setupPhotoUpload(jobId){
+async function insertJobPhoto(row){
+  let res=await db.from('job_photos').insert(row).select('id').single();
+  const msg=res.error&&res.error.message||'';
+  if(res.error&&/kind/i.test(msg)&&Object.prototype.hasOwnProperty.call(row,'kind')){
+    const copy={...row};
+    delete copy.kind;
+    res=await db.from('job_photos').insert(copy).select('id').single();
+  }
+  return res;
+}
+function setupPhotoUpload(jobId,kind){
   currentPhotoJobId=jobId;
+  let chosen='after';
+  try{chosen=photoApi().normalizePhotoKind(kind)||'after';}catch(e){chosen=kind==='before'||kind==='other'?kind:'after';}
+  currentPhotoKind=chosen;
   const input=document.getElementById('photo-file-input');
   input.onchange=async(e)=>{
     const files=Array.from(e.target.files);
@@ -6836,12 +7049,14 @@ function setupPhotoUpload(jobId){
     toast('Uploading...');
     let uploaded=0;
     for(const file of files){
-      const ext=(file.name.split('.').pop()||'jpg').replace(/[^a-zA-Z0-9]/g,'').slice(0,8)||'jpg';
-      const path=`${jobId}/${Date.now()}-${uploaded}.${ext}`;
-      const{error}=await db.storage.from('job-photos').upload(path,file,{contentType:file.type});
+      let blob;
+      try{blob=await compressImageBlob(file);}catch(err){toast('Could not read '+file.name);continue;}
+      const path=`${jobId}/${Date.now()}-${uploaded}.jpg`;
+      const{error}=await db.storage.from('job-photos').upload(path,blob,{contentType:'image/jpeg'});
       if(error){toast('Upload error: '+error.message);continue;}
       const{data:{publicUrl}}=db.storage.from('job-photos').getPublicUrl(path);
-      await db.from('job_photos').insert({job_id:jobId,url:publicUrl});
+      const inserted=await insertJobPhoto({job_id:jobId,url:publicUrl,kind:currentPhotoKind});
+      if(inserted.error){toast('Upload error: '+inserted.error.message);continue;}
       uploaded++;
     }
     input.value='';
@@ -6854,7 +7069,7 @@ function setupPhotoUpload(jobId){
         const who=subs.find(s=>s.id===currentSubId)?.name||'A sub';
         await db.from('notifications').insert({recipient_role:'admin',message:`${who} added ${uploaded} photo${uploaded!==1?'s':''} to ${job?.title||'a job'}`,link_type:'job',link_id:jobId});
       }else toast('Photos uploaded ✓');
-    }else toast('Photos uploaded ✓');
+    }else if(uploaded)toast('Photos uploaded ✓');
   };
   input.click();
 }
@@ -6919,21 +7134,35 @@ async function submitSiteReport(jobId){
   toast(flagged.length?'Report sent — admin notified of issues':'Report submitted ✓');
 }
 async function renderJobPhotos(jobId){
-  const{data:photos}=await db.from('job_photos').select('*').eq('job_id',jobId).order('created_at');
-  const rows=photos||[];
-  const signed=await Promise.all(rows.map(async p=>{
-    const path=jobPhotoStoragePath(p.url);
-    const signedUrl=await signedJobPhotoUrl(path);
-    return {...p,signedUrl};
-  }));
-  currentJobPhotos=signed.filter(p=>p.signedUrl);
+  const rows=await loadJobPhotoRows(q=>q.eq('job_id',jobId).order('created_at'));
+  const signed=await signJobPhotoRows(rows);
+  let ordered=signed;
+  try{ordered=photoApi().orderedForEmail(signed);}catch(e){}
+  currentJobPhotos=ordered;
   const container=document.getElementById(`photos-${jobId}`);
   if(!container)return;
   if(!currentJobPhotos.length){
-    container.innerHTML=rows.length?'<div style="font-size:12px;color:var(--ink3)">Photos could not be opened.</div>':'';
+    container.innerHTML=rows.length?'<div class="photo-empty">Photos could not be opened.</div>':`<div class="photo-group"><div class="photo-group-lbl">Before</div><div class="photo-empty">None yet</div></div><div class="photo-group"><div class="photo-group-lbl">After</div><div class="photo-empty">None yet</div></div>`;
     return;
   }
-  container.innerHTML=currentJobPhotos.map((p,i)=>`<div class="photo-thumb"><img src="${escapeAttr(p.signedUrl)}" loading="lazy" onclick="openLightbox(${i})"><button class="photo-del" onclick="event.stopPropagation();deletePhoto('${p.id}','${jobId}')">×</button></div>`).join('');
+  container.innerHTML=photoGroupsHTML(currentJobPhotos,{editable:true,jobId,openFn:'openLightbox'});
+}
+async function setJobPhotoKind(photoId,jobId,kind){
+  const id=safeDomId(photoId);
+  const next=photoKindOf({kind});
+  if(!id)return;
+  const{error}=await db.from('job_photos').update({kind:next}).eq('id',id);
+  if(error){
+    toast(/kind/i.test(error.message||'')?'Photo types need the new database column. Run the photo migration.':'Could not update the photo type');
+    if(jobId)await renderJobPhotos(jobId);
+    return;
+  }
+  if(jobId)await renderJobPhotos(jobId);
+  const grid=document.getElementById('inv-photo-grid');
+  if(grid&&invoiceDetailPhotos.length){
+    invoiceDetailPhotos=invoiceDetailPhotos.map(p=>p.id===id?{...p,kind:next}:p);
+    grid.innerHTML=photoGroupsHTML(invoiceDetailPhotos,{editable:true,openFn:'openInvoicePhoto'});
+  }
 }
 
 function openLightbox(idx){
@@ -6964,6 +7193,118 @@ async function deletePhoto(photoId,jobId){
   await db.from('job_photos').delete().eq('id',photoId);
   closeLightbox();
   await renderJobPhotos(jobId);toast('Photo removed');
+}
+function jobPickLabel(job){
+  const num=job&&job.job_number||'Job';
+  const where=job&&(job.address||job.title)||'';
+  return where?`${num} · ${where}`:num;
+}
+function renderPendingWidget(){
+  const widget=document.getElementById('pending-photos-widget');
+  const body=document.getElementById('w-pending-photos');
+  if(!widget||!body)return;
+  if(currentProfile?.role!=='admin'||!pendingPhotos.length){widget.style.display='none';return;}
+  widget.style.display='';
+  const n=pendingPhotos.length;
+  body.innerHTML=`<div class="mini-row" onclick="showView('pending-photos',null)"><div class="mini-main"><div class="mini-title">${n} photo${n===1?'':'s'} waiting to be filed</div><div class="mini-sub">Nothing goes on a job until you confirm it.</div></div><div class="mini-right"><span class="mini-pill" style="background:rgba(200,160,60,0.15);color:var(--gold)">Review</span></div></div>`;
+}
+async function fetchPendingPhotos(){
+  if(currentProfile?.role!=='admin'){pendingPhotos=[];return;}
+  const{data,error}=await db.from('pending_job_photos').select('id,created_at,storage_path,kind,suggested_job_id,match_via,match_label,source_note,status').eq('status','pending').order('created_at');
+  if(error){
+    if(!/pending_job_photos/i.test(error.message||''))console.error('pending photos',error);
+    pendingPhotos=[];
+    return;
+  }
+  pendingPhotos=data||[];
+}
+function pendingMatchText(row){
+  const label=String(row.match_label||'').trim();
+  if(row.match_via==='work_order'&&label)return `Suggested from work order ${label}`;
+  if(row.match_via==='address'&&label)return `Suggested from address ${label}`;
+  if(label)return `Note from the upload: ${label}`;
+  return 'No job was suggested. Choose one before filing.';
+}
+async function renderPendingPhotos(){
+  const list=document.getElementById('pending-photos-list');
+  if(!list||currentProfile?.role!=='admin')return;
+  if(!pendingPhotos.length){list.innerHTML='<div class="widget-empty">No photos waiting. Filed photos stay on the job.</div>';return;}
+  const cards=await Promise.all(pendingPhotos.map(async row=>{
+    const id=safeDomId(row.id);
+    if(!id)return '';
+    const signed=await signedJobPhotoUrl(row.storage_path,60*60);
+    const suggested=jobs.find(j=>j.id===row.suggested_job_id);
+    const options=['<option value="">Choose a job…</option>'].concat((jobs||[]).map(j=>{
+      const jid=safeDomId(j.id);
+      if(!jid)return '';
+      return `<option value="${jid}" ${jid===row.suggested_job_id?'selected':''}>${esc(jobPickLabel(j))}</option>`;
+    }));
+    const note=row.source_note?`<div style="font-size:12px;color:var(--ink3)">${esc(row.source_note)}</div>`:'';
+    return `<div class="detail-card pending-photo" data-pending="${id}">
+      ${signed?`<img src="${safeUrlAttr(signed)}" alt="Photo waiting to be filed">`:'<div class="photo-empty">This photo could not be opened.</div>'}
+      <div style="font-size:13px;color:var(--ink2)">${esc(pendingMatchText(row))}${suggested?` · ${esc(jobPickLabel(suggested))}`:''}</div>
+      ${note}
+      <label class="form-label">Type</label>
+      <select class="form-input" id="pending-kind-${id}">${photoKindOptions(photoKindOf(row))}</select>
+      <label class="form-label">Job</label>
+      <select class="form-input" id="pending-job-${id}">${options.join('')}</select>
+      <button class="btn btn-red btn-full" type="button" onclick="confirmPendingPhoto('${id}')">File on this job</button>
+      <button class="btn btn-full btn-full-ghost" type="button" onclick="dismissPendingPhoto('${id}')">Dismiss</button>
+    </div>`;
+  }));
+  if(document.getElementById('pending-photos-list'))list.innerHTML=cards.join('');
+}
+async function confirmPendingPhoto(id){
+  if(currentProfile?.role!=='admin')return;
+  const pendingId=safeDomId(id);
+  const row=pendingPhotos.find(p=>p.id===pendingId);
+  if(!row){toast('That photo is no longer in the queue.');return;}
+  const jobId=safeDomId(document.getElementById('pending-job-'+pendingId)?.value||'');
+  const kind=photoKindOf({kind:document.getElementById('pending-kind-'+pendingId)?.value});
+  if(!jobId){toast('Choose the job before filing this photo');return;}
+  if(!/^pending\/[0-9a-f-]{36}\.jpg$/i.test(String(row.storage_path||''))){toast('That photo is not in the review queue');return;}
+  const claim=await db.from('pending_job_photos').update({status:'filed',kind,suggested_job_id:jobId,filed_job_id:jobId,reviewed_at:new Date().toISOString(),reviewed_by:safeDomId(currentUser&&currentUser.id)||null}).eq('id',pendingId).eq('status','pending').select('id,storage_path');
+  if(claim.error||!claim.data||!claim.data.length){toast('That photo was already reviewed. Refresh the list.');await fetchPendingPhotos();renderPendingPhotos();renderPendingWidget();return;}
+  const dest=`${jobId}/${pendingId}.jpg`;
+  const copied=await db.storage.from('job-photos').copy(row.storage_path,dest);
+  if(copied.error){
+    await db.from('pending_job_photos').update({status:'pending',filed_job_id:null,reviewed_at:null}).eq('id',pendingId).eq('status','filed');
+    toast('Could not file the photo: '+copied.error.message);
+    await fetchPendingPhotos();renderPendingPhotos();
+    return;
+  }
+  const publicUrl=db.storage.from('job-photos').getPublicUrl(dest).data.publicUrl;
+  const inserted=await insertJobPhoto({job_id:jobId,url:publicUrl,kind});
+  if(inserted.error||!inserted.data){
+    await db.storage.from('job-photos').remove([dest]);
+    await db.from('pending_job_photos').update({status:'pending',filed_job_id:null,reviewed_at:null}).eq('id',pendingId).eq('status','filed');
+    toast('Could not file the photo: '+(inserted.error&&inserted.error.message||'the row was not saved'));
+    await fetchPendingPhotos();renderPendingPhotos();
+    return;
+  }
+  await db.from('pending_job_photos').update({filed_photo_id:inserted.data.id}).eq('id',pendingId);
+  await db.storage.from('job-photos').remove([row.storage_path]);
+  toast('Photo filed on the job');
+  await fetchPendingPhotos();
+  renderPendingPhotos();
+  renderPendingWidget();
+}
+async function dismissPendingPhoto(id){
+  if(currentProfile?.role!=='admin')return;
+  const pendingId=safeDomId(id);
+  const row=pendingPhotos.find(p=>p.id===pendingId);
+  if(!row)return;
+  if(!confirm('Leave this photo unfiled? It will leave the queue and will not be added to a job.'))return;
+  const claim=await db.from('pending_job_photos').update({status:'dismissed',reviewed_at:new Date().toISOString(),reviewed_by:safeDomId(currentUser&&currentUser.id)||null}).eq('id',pendingId).eq('status','pending').select('id');
+  if(claim.error||!claim.data||!claim.data.length){toast('That photo was already reviewed.');await fetchPendingPhotos();renderPendingPhotos();return;}
+  if(row.storage_path){
+    const removed=await db.storage.from('job-photos').remove([row.storage_path]);
+    if(removed.error)console.error('dismiss photo',removed.error);
+  }
+  toast('Photo dismissed');
+  await fetchPendingPhotos();
+  renderPendingPhotos();
+  renderPendingWidget();
 }
 
 // ── JOB DETAIL ────────────────────────────────────────────────────────────
@@ -7004,8 +7345,12 @@ async function openJobDetail(id){
     </div>
     <div class="detail-card">
       <div class="detail-section-lbl">Job Photos</div>
-      <div class="photo-grid" id="photos-${j.id}"></div>
-      <button class="photo-upload-btn" onclick="setupPhotoUpload('${j.id}')">${ICONS.camera} Upload Photos</button>
+      <div id="photos-${j.id}"></div>
+      <div class="photo-upload-row">
+        <button class="photo-upload-btn" type="button" onclick="setupPhotoUpload('${j.id}','before')">Before</button>
+        <button class="photo-upload-btn" type="button" onclick="setupPhotoUpload('${j.id}','after')">After</button>
+        <button class="photo-upload-btn" type="button" onclick="setupPhotoUpload('${j.id}','other')">Other</button>
+      </div>
     </div>
     <div class="detail-card" id="job-thread-card">
       <div class="detail-section-lbl">Messages</div>
@@ -7747,8 +8092,8 @@ const NAV_ORDER=['dashboard','jobs','calendar','customers','estimates','invoices
 // History routes (/jobs/SMK-97456, /estimates/EST-0015, …) plus a Netlify
 // SPA rewrite so refresh and the back button stay on the same record.
 let routeSilent=false;
-const VIEW_PATH={dashboard:'/',jobs:'/jobs',calendar:'/calendar',customers:'/clients',estimates:'/estimates',invoices:'/invoices',subs:'/subs',payments:'/reports',recurring:'/maintenance','sub-portal':'/my-jobs'};
-const PATH_VIEW={'':'dashboard',jobs:'jobs',calendar:'calendar',clients:'customers',estimates:'estimates',invoices:'invoices',subs:'subs',reports:'payments',maintenance:'recurring',quotes:'estimates','my-jobs':'sub-portal'};
+const VIEW_PATH={dashboard:'/',jobs:'/jobs',calendar:'/calendar',customers:'/clients',estimates:'/estimates',invoices:'/invoices',subs:'/subs',payments:'/reports',recurring:'/maintenance','pending-photos':'/photos-to-file','sub-portal':'/my-jobs'};
+const PATH_VIEW={'':'dashboard',jobs:'jobs',calendar:'calendar',clients:'customers',estimates:'estimates',invoices:'invoices',subs:'subs',reports:'payments',maintenance:'recurring','photos-to-file':'pending-photos',quotes:'estimates','my-jobs':'sub-portal'};
 function currentUrl(){return location.pathname+location.search;}
 function pushUrl(path,replace){
   if(routeSilent||!path)return;
@@ -7907,6 +8252,7 @@ async function applyRoute(pathname){
   if(page==='payments'&&typeof renderPayments==='function')renderPayments();
   if(page==='recurring'&&typeof renderRecurringView==='function')renderRecurringView();
   if(page==='subs'&&typeof renderSubsList==='function')renderSubsList();
+  if(page==='pending-photos'&&typeof renderPendingPhotos==='function')renderPendingPhotos();
   if(page==='jobs')renderJobs();
   if(page==='estimates')renderEstimates();
   if(page==='invoices')renderInvoices();
@@ -8043,6 +8389,7 @@ function showView(name,el){
     else if(name==='recurring')renderRecurringView();
     else if(name==='subs')renderSubsList();
     else if(name==='dashboard')renderDashboard();
+    else if(name==='pending-photos')renderPendingPhotos();
     restoreViewScroll(name);
   }
   const notif=document.getElementById('notif-panel');if(notif)notif.classList.remove('open');
