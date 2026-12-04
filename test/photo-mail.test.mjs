@@ -176,10 +176,17 @@ test('a wrong secret, a missing secret, and the rate limit do not store a photo'
     method: 'POST', headerSecret: 'nope', expectedSecret: SECRET, body: { job_id: JOB, image_base64: TINY_JPEG }, deps: deps(state),
   });
   assert.equal(wrong.status, 401);
+  assert.equal(wrong.payload.error, 'Unauthorized.');
+  const missingHeader = await performPhotoUpload({
+    method: 'POST', headerSecret: '', expectedSecret: SECRET, body: { job_id: JOB, image_base64: TINY_JPEG }, deps: deps(state),
+  });
+  assert.equal(missingHeader.status, 401);
   const missing = await performPhotoUpload({
     method: 'POST', headerSecret: SECRET, expectedSecret: '', body: {}, deps: deps(state),
   });
-  assert.equal(missing.status, 503);
+  assert.equal(missing.status, 401);
+  assert.notEqual(missing.status, 500);
+  assert.equal(state.compressed.length, 0);
   state.windowCount = 30;
   const limited = await performPhotoUpload({
     method: 'POST', headerSecret: SECRET, expectedSecret: SECRET, body: { job_id: JOB, image_base64: TINY_JPEG }, deps: deps(state),
@@ -238,4 +245,13 @@ test('the app files a pending photo only from the confirm button, and the send s
   assert.match(sql, /REVOKE ALL ON TABLE public\.pending_job_photos FROM PUBLIC, anon/);
   assert.match(sql, /REVOKE ALL ON TABLE public\.photo_upload_attempts FROM PUBLIC, anon, authenticated/);
   assert.equal(sql.includes('ENABLE ROW LEVEL SECURITY'), true);
+  const codec = readFileSync(new URL('../supabase/functions/_shared/photo-image.js', import.meta.url), 'utf8');
+  assert.equal(codec.includes("from 'npm:imagescript") || codec.includes('from "npm:imagescript'), false);
+  assert.equal(codec.includes('https://deno.land/x/imagescript@1.2.17/mod.ts'), true);
+  assert.equal(/^\s*import\s+\{[^}]*\}\s+from\s+['"][^'"]*imagescript/m.test(codec), false);
+  const pack = readFileSync(new URL('../supabase/functions/_shared/photo-pack.js', import.meta.url), 'utf8');
+  const mailer = readFileSync(new URL('../supabase/functions/send-email/index.ts', import.meta.url), 'utf8');
+  assert.equal(pack.includes('imagescript'), false);
+  assert.equal(mailer.includes('imagescript'), false);
+  assert.equal(mailer.includes('photo-image'), false);
 });

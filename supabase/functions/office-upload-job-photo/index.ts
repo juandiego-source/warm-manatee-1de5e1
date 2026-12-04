@@ -23,7 +23,14 @@
 // A match_via, match_label, or suggested_job_id always stages, even if job_id
 // is also set. job_id is then only a suggestion.
 // Image: JPEG or PNG, at most 12 MB. Stored as a JPEG about 1600px on the
-// long edge. Rate limit: 8 requests a minute and 30 every 10 minutes.
+// long edge. The decoder is the Deno WASM build of imagescript (see
+// supabase/functions/_shared/photo-image.js), loaded only after the secret
+// matches. A missing or wrong secret returns 401 and does not load it.
+// Rate limit: 8 requests a minute and 30 every 10 minutes.
+//
+// Redeploy this function only after a codec change:
+//   supabase functions deploy office-upload-job-photo --project-ref nrnnpprcshkgroghhbro
+// send-email does not decode images. Do not redeploy it for this.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { escapeIlike } from '../_shared/photo-pack.js';
