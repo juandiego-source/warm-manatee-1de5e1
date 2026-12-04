@@ -34,7 +34,9 @@ function imageBytes(body) {
 
 export async function performPhotoUpload({ method, headerSecret, expectedSecret, body, deps }) {
   if (method !== 'POST') return fail(405, 'POST only.');
-  if (!expectedSecret) return fail(503, 'Photo upload is not configured.');
+  // A missing or wrong secret is 401. Checked before any image work so a
+  // decoder failure cannot turn these calls into a 500.
+  if (!expectedSecret) return fail(401, 'Unauthorized.');
   const allowed = await uploadSecretMatches(headerSecret, expectedSecret);
   if (!allowed) return fail(401, 'Unauthorized.');
   if (!deps) return fail(500, 'Photo upload is not configured.');

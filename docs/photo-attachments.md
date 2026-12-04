@@ -38,6 +38,8 @@ There is no CI deploy for SQL or Edge Functions. Run this from a machine logged 
    supabase functions deploy send-email --project-ref nrnnpprcshkgroghhbro
    ```
 
+   The upload function resizes with the Deno WASM build of imagescript (`deno.land/x/imagescript@1.2.17`), not `npm:imagescript`. That npm package is a native Node addon and the Edge runtime answers every call with 500. `send-email` does not decode images. The app compresses attachments in the browser before they are posted. A codec-only change redeploys `office-upload-job-photo` and nothing else. A missing or wrong `x-sumak-upload-secret` returns 401.
+
    Confirm in the dashboard that `office-upload-job-photo` has JWT verification off, and that `send-email` still has it on.
 4. Leave `office-send-job-email` as it is. Deploying the copy in this repo only keeps the 410 response. Do not connect a bot to it.
 5. Publish the site the way it is published today (Netlify). The static file `supabase/functions/_shared/photo-pack.js` has to be on the site. The app loads it for the size cap and the before/after groups. It contains no secret.
