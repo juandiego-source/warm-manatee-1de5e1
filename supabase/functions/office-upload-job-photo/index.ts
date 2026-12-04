@@ -22,19 +22,20 @@
 //     "source_note"? }
 // A match_via, match_label, or suggested_job_id always stages, even if job_id
 // is also set. job_id is then only a suggestion.
-// Image: JPEG or PNG, at most 12 MB. Stored as a JPEG about 1600px on the
-// long edge. The decoder is the Deno WASM build of imagescript (see
-// supabase/functions/_shared/photo-image.js), loaded only after the secret
-// matches. A missing or wrong secret returns 401 and does not load it.
+// Image: a JPEG the caller already resized to about 1600px, at most 12 MB.
+// The function checks the secret first, then the MIME type, JPEG magic bytes,
+// and the size. It stores those bytes. It does not decode, and it does not
+// import a remote or native image library. PNG is rejected.
+// A missing or wrong secret returns 401.
 // Rate limit: 8 requests a minute and 30 every 10 minutes.
 //
-// Redeploy this function only after a codec change:
-//   supabase functions deploy office-upload-job-photo --project-ref nrnnpprcshkgroghhbro
-// send-email does not decode images. Do not redeploy it for this.
+// Redeploy only this function:
+//   supabase functions deploy office-upload-job-photo --no-verify-jwt --project-ref nrnnpprcshkgroghhbro
+// Do not redeploy send-email for this.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { escapeIlike } from '../_shared/photo-pack.js';
-import { compressToJpeg } from '../_shared/photo-image.js';
+import { acceptStoredJpeg } from '../_shared/photo-image.js';
 import { performPhotoUpload } from './logic.js';
 
 const cors = {
@@ -91,7 +92,7 @@ function makeDeps(client) {
       await client.from('photo_upload_attempts').delete().lt('created_at', cutoff);
     },
     async compress(bytes) {
-      return compressToJpeg(bytes);
+      return acceptStoredJpeg(bytes);
     },
     async newId() {
       return crypto.randomUUID();

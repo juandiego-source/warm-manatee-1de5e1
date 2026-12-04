@@ -38,7 +38,11 @@ There is no CI deploy for SQL or Edge Functions. Run this from a machine logged 
    supabase functions deploy send-email --project-ref nrnnpprcshkgroghhbro
    ```
 
-   The upload function resizes with the Deno WASM build of imagescript (`deno.land/x/imagescript@1.2.17`), not `npm:imagescript`. That npm package is a native Node addon and the Edge runtime answers every call with 500. `send-email` does not decode images. The app compresses attachments in the browser before they are posted. A codec-only change redeploys `office-upload-job-photo` and nothing else. A missing or wrong `x-sumak-upload-secret` returns 401.
+   The upload function does not decode images. Supabase Edge cannot load a remote module at request time, and it cannot load the native imagescript addon. The office app already resizes photos in the browser. A bot must send a JPEG already resized to about 1600px. The function checks the secret, then the type, JPEG magic bytes, and the 12 MB cap, and stores those bytes. A missing or wrong secret returns 401. `send-email` does not decode images. Redeploy only:
+
+   ```sh
+   supabase functions deploy office-upload-job-photo --no-verify-jwt --project-ref nrnnpprcshkgroghhbro
+   ```
 
    Confirm in the dashboard that `office-upload-job-photo` has JWT verification off, and that `send-email` still has it on.
 4. Leave `office-send-job-email` as it is. Deploying the copy in this repo only keeps the 410 response. Do not connect a bot to it.
@@ -57,7 +61,7 @@ Do not put the secret in the URL or the JSON body. The function does not log it.
 File onto a job (the job is already known):
 
 ```json
-{ "job_id": "<uuid>", "kind": "before", "image_base64": "<jpeg or png, max 12 MB>" }
+{ "job_id": "<uuid>", "kind": "before", "content_type": "image/jpeg", "image_base64": "<jpeg, already about 1600px, max 12 MB>" }
 ```
 
 Hold a photo from a sub's email until an admin confirms it:
@@ -66,7 +70,7 @@ Hold a photo from a sub's email until an admin confirms it:
 {
   "stage": true,
   "kind": "after",
-  "image_base64": "<jpeg or png>",
+  "image_base64": "<jpeg, already about 1600px>",
   "match_via": "work_order",
   "match_label": "SMK-12345",
   "source_note": "short note, 160 characters"
@@ -77,7 +81,7 @@ Hold a photo from a sub's email until an admin confirms it:
 
 Kind is `before`, `after`, or `other`. A blank kind becomes `other`.
 
-Limits: 8 calls a minute and 30 every 10 minutes. Images are stored as JPEG, about 1600px on the long edge.
+Limits: 8 calls a minute and 30 every 10 minutes. Send a JPEG already resized to about 1600px on the long edge, quality about 80, at most 12 MB. The function stores those bytes. PNG is rejected. The office app does that resize in the browser before its own uploads.
 
 The response for a staged photo is `{ "mode": "staged", "pending_id", "suggested_job_id", "job_number", "kind" }`. It does not include prices. A direct file returns `{ "mode": "filed", "photo_id", "job_id", "kind" }`.
 
