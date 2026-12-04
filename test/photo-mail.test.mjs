@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { performPhotoUpload } from '../supabase/functions/office-upload-job-photo/logic.js';
+import { acceptStoredJpeg } from '../supabase/functions/_shared/photo-image.js';
 import {
   PHOTO_EMAIL_CAP,
+  PHOTO_UPLOAD_MAX_BYTES,
   groupPhotos,
   planPhotoAttachments,
   reviewPhotoAttachments,
@@ -198,6 +200,22 @@ test('a wrong secret, a missing secret, and the rate limit do not store a photo'
   assert.equal(state.attempts, 0);
 });
 
+test('an authorized PNG is refused and nothing is stored', async () => {
+  const state = { windowCount: 0, burstCount: 0, attempts: 0, ids: 0, jobs: { [JOB]: { id: JOB, job_number: 'SMK-1' } }, objects: [], photos: [], pending: [], removed: [], compressed: [] };
+  const png = await performPhotoUpload({
+    method: 'POST',
+    headerSecret: SECRET,
+    expectedSecret: SECRET,
+    body: { job_id: JOB, kind: 'before', image_base64: 'iVBORw0KGgo=', content_type: 'image/png' },
+    deps: deps(state),
+  });
+  assert.equal(png.status, 400);
+  assert.match(png.payload.error, /JPEG/);
+  assert.equal(state.objects.length, 0);
+  assert.equal(state.photos.length, 0);
+  assert.equal(state.pending.length, 0);
+});
+
 test('an error that contains the secret is not returned or logged', async () => {
   const errors = [];
   const original = console.error;
@@ -246,9 +264,17 @@ test('the app files a pending photo only from the confirm button, and the send s
   assert.match(sql, /REVOKE ALL ON TABLE public\.photo_upload_attempts FROM PUBLIC, anon, authenticated/);
   assert.equal(sql.includes('ENABLE ROW LEVEL SECURITY'), true);
   const codec = readFileSync(new URL('../supabase/functions/_shared/photo-image.js', import.meta.url), 'utf8');
-  assert.equal(codec.includes("from 'npm:imagescript") || codec.includes('from "npm:imagescript'), false);
-  assert.equal(codec.includes('https://deno.land/x/imagescript@1.2.17/mod.ts'), true);
-  assert.equal(/^\s*import\s+\{[^}]*\}\s+from\s+['"][^'"]*imagescript/m.test(codec), false);
+  assert.equal(/from\s+['"][^'"]*imagescript/.test(codec), false);
+  assert.equal(/import\s*\(\s*['"]https?:/.test(codec), false);
+  assert.equal(codec.includes('deno.land'), false);
+  assert.equal(codec.includes('npm:'), false);
+  assert.equal(/\bimport\s*\(/.test(codec), false);
+  const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0x00, 0x11]);
+  assert.equal(acceptStoredJpeg(jpeg), jpeg);
+  assert.throws(() => acceptStoredJpeg(Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])), /JPEG/);
+  const huge = new Uint8Array(PHOTO_UPLOAD_MAX_BYTES + 1);
+  huge[0] = 0xff; huge[1] = 0xd8; huge[2] = 0xff;
+  assert.throws(() => acceptStoredJpeg(huge), /too large/);
   const pack = readFileSync(new URL('../supabase/functions/_shared/photo-pack.js', import.meta.url), 'utf8');
   const mailer = readFileSync(new URL('../supabase/functions/send-email/index.ts', import.meta.url), 'utf8');
   assert.equal(pack.includes('imagescript'), false);

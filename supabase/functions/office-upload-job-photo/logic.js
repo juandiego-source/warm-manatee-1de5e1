@@ -20,15 +20,22 @@ function fail(status, error) {
   return { status, payload: { error } };
 }
 
+const JPEG_ONLY = 'Send a JPEG already resized to about 1600px on the long edge.';
+
+function contentType(body) {
+  return String((body && (body.content_type || body.contentType)) || '').split(';')[0].trim().toLowerCase();
+}
+
 function imageBytes(body) {
+  const type = contentType(body);
+  if (type && type !== 'image/jpeg' && type !== 'image/jpg') return { error: JPEG_ONLY };
   const raw = String((body && (body.image_base64 || body.imageBase64)) || '').replace(/\s/g, '');
   const declared = base64DecodedLength(raw);
   if (declared < 0) return { error: 'The image was not valid base64.' };
   if (declared > PHOTO_UPLOAD_MAX_BYTES) return { error: 'That image is too large. Send a photo under 12 MB.' };
   const bytes = decodeBase64(raw);
   if (!bytes) return { error: 'The image was not valid base64.' };
-  const kind = sniffImage(bytes);
-  if (!kind) return { error: 'Send a JPEG or PNG.' };
+  if (sniffImage(bytes) !== 'jpeg') return { error: JPEG_ONLY };
   return { bytes };
 }
 
@@ -135,8 +142,8 @@ export async function performPhotoUpload({ method, headerSecret, expectedSecret,
     const secret = String(expectedSecret || '');
     let message = String(err && err.message || 'failed');
     if (secret && message.includes(secret)) message = 'failed';
-    if (message === 'Send a JPEG or PNG.' || /could not be decoded|unsupported/i.test(message)) {
-      return fail(400, 'That image could not be read. Send a JPEG or PNG.');
+    if (message === 'Send a JPEG.' || message === 'That image is too large.') {
+      return fail(400, message === 'Send a JPEG.' ? JPEG_ONLY : 'That image is too large. Send a photo under 12 MB.');
     }
     console.error('office-upload-job-photo', message.slice(0, 180));
     return fail(500, 'The photo was not saved.');
