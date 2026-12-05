@@ -54,7 +54,7 @@ function esc(value) {
 }
 
 function page(title, message) {
-  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title></head><body style="margin:0;background:#F3ECE4;font-family:Georgia,serif;color:#3a2f28"><div style="max-width:520px;margin:0 auto;padding:64px 24px;text-align:center"><div style="font-size:28px;color:#7B1A1A">Sumak Lawncare</div><h1 style="font-size:22px;font-weight:600;margin:28px 0 8px">${esc(title)}</h1><p style="font-family:sans-serif;font-size:15px;line-height:1.5;color:#6a5c50">${esc(message)}</p><p style="font-family:sans-serif;font-size:13px;color:#8a7a6e;margin-top:24px">208-695-7239 · office@sumaklawncare.com</p></div></body></html>`;
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title></head><body style="margin:0;background:#F3ECE4;font-family:Georgia,serif;color:#3a2f28"><div style="max-width:520px;margin:0 auto;padding:64px 24px;text-align:center"><div style="font-size:28px;color:#7B1A1A">Sumak Lawncare</div><h1 style="font-size:22px;font-weight:600;margin:28px 0 8px">${esc(title)}</h1><p style="font-family:sans-serif;font-size:15px;line-height:1.5;color:#6a5c50">${esc(message)}</p><p style="font-family:sans-serif;font-size:13px;color:#8a7a6e;margin-top:24px">(208) 258-3256 · office@sumaklawncare.com</p></div></body></html>`;
   return {
     statusCode: 200,
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
@@ -99,8 +99,8 @@ exports.handler = async function (event) {
     const message = data && typeof data.error === 'string' ? data.error : '';
     if (status === 404) return page('Invoice not found', 'This payment link does not match an invoice. Please contact Sumak Lawncare.');
     if (status === 409) return page('This invoice is not open for card payment', message || 'It may already be paid. Please contact Sumak Lawncare if you still need to pay.');
-    return page('Card checkout is unavailable', message || 'Please try this link again in a minute, or pay by Venmo. Call 208-695-7239 if it still does not open.');
+    return page('Card checkout is unavailable', message || 'Please try this link again in a minute, or pay by Venmo. Call (208) 258-3256 if it still does not open.');
   } catch (e) {
-    return page('Card checkout is unavailable', 'Please try this link again in a minute, or pay by Venmo. Call 208-695-7239 if it still does not open.');
+    return page('Card checkout is unavailable', 'Please try this link again in a minute, or pay by Venmo. Call (208) 258-3256 if it still does not open.');
   }
 };

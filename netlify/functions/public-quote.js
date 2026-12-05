@@ -161,7 +161,7 @@ function htmlPage(title, body) {
   <h1>Sumak Lawncare</h1>
   <div class="tag">Outdoor Maintenance · Treasure Valley, Idaho</div>
   ${body}
-  <div class="foot">Sumak Lawncare · 208-695-7239 · office@sumaklawncare.com</div>
+  <div class="foot">Sumak Lawncare · (208) 258-3256 · office@sumaklawncare.com</div>
 </div>
 </body>
 </html>`;
@@ -183,7 +183,7 @@ function missingPage() {
   return respond(404, 'Quote not found', `
     <div class="card" style="text-align:center">
       <div style="font-size:20px;font-weight:700">Quote not found</div>
-      <div class="muted" style="margin-top:8px;font-size:14px;line-height:1.5">This link may be incomplete. Call or text Sumak Lawncare at 208-695-7239 and we will send a fresh one.</div>
+      <div class="muted" style="margin-top:8px;font-size:14px;line-height:1.5">This link may be incomplete. Call or text Sumak Lawncare at (208) 258-3256 and we will send a fresh one.</div>
     </div>`);
 }
 
@@ -191,7 +191,7 @@ function problemPage() {
   return respond(500, 'Quote unavailable', `
     <div class="card" style="text-align:center">
       <div style="font-size:18px;font-weight:700">We could not open this quote</div>
-      <div class="muted" style="margin-top:8px;font-size:14px">Please call Sumak Lawncare at 208-695-7239.</div>
+      <div class="muted" style="margin-top:8px;font-size:14px">Please call Sumak Lawncare at (208) 258-3256.</div>
     </div>`);
 }
 
@@ -270,7 +270,7 @@ function quotePage(quote) {
         </div>
         ${notes}${valid}
       </div>
-      <div class="banner"><div style="font-weight:700">${esc(label)}</div><div class="muted" style="margin-top:6px">Questions? Call 208-695-7239.</div></div>`);
+      <div class="banner"><div style="font-weight:700">${esc(label)}</div><div class="muted" style="margin-top:6px">Questions? Call (208) 258-3256.</div></div>`);
   }
   const lines = items.map((item) => lineBlock(item, 'pick', new Set())).join('');
   const hasOptional = items.some(isOptional);

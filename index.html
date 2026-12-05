@@ -4924,7 +4924,7 @@ function estimateDocHTML(est,items,cust){
     <img class="logo-img" src="data:image/png;base64,${SUMAK_LOGO_B64}">
     <div class="brand-copy">
       <div class="brand-tag">Outdoor Maintenance · Treasure Valley, Idaho</div>
-      <div class="brand-contact">208-695-7239 · office@sumaklawncare.com</div>
+      <div class="brand-contact">(208) 258-3256 · office@sumaklawncare.com</div>
       <div class="brand-contact">913 W Florida Ave, Nampa, ID 83686</div>
     </div>
   </div>
@@ -4957,7 +4957,7 @@ function estimateDocHTML(est,items,cust){
 ${est.notes?`<div class="notes"><strong>Notes:</strong> ${escBlock(est.notes)}</div>`:''}
 <div class="footer">
   <div class="thanks">Thanks for considering Sumak</div>
-  <div class="footer-sub">Questions about this estimate? Call or text 208-695-7239.</div>
+  <div class="footer-sub">Questions about this estimate? Call or text (208) 258-3256.</div>
 </div>
 </div>`;
 }
@@ -4986,7 +4986,7 @@ function subPayoutDocHTML(sub,ym,pack){
     <img class="logo-img" src="data:image/png;base64,${SUMAK_LOGO_B64}">
     <div class="brand-copy">
       <div class="brand-tag">Outdoor Maintenance · Treasure Valley, Idaho</div>
-      <div class="brand-contact">208-695-7239 · office@sumaklawncare.com</div>
+      <div class="brand-contact">(208) 258-3256 · office@sumaklawncare.com</div>
       <div class="brand-contact">913 W Florida Ave, Nampa, ID 83686</div>
     </div>
   </div>
@@ -5016,7 +5016,7 @@ function subPayoutDocHTML(sub,ym,pack){
 ${notes?`<div class="notes">${notes}</div>`:''}
 <div class="footer">
   <div class="thanks">Thank you for your work</div>
-  <div class="footer-sub">Questions? Call or text 208-695-7239.</div>
+  <div class="footer-sub">Questions? Call or text (208) 258-3256.</div>
 </div>
 </div>`;
 }
@@ -5516,7 +5516,7 @@ async function emailEstimate(id){
         <a href="${escapeAttr(quoteUrl)}" style="background:#7B1A1A;color:#ffffff;text-decoration:none;padding:14px 34px;border-radius:10px;font-weight:bold;font-size:16px;display:inline-block">View &amp; Respond to Your Quote</a>
       </p>
       <p style="font-size:12px;color:#888;text-align:center">Or paste this link into your browser:<br>${esc(quoteUrl)}</p>`:`<p>Just reply to this email or give us a call to move forward — we'd be glad to help!</p>`}
-      <p style="margin-top:24px">Juan Diego Sotomayor<br>Sumak Lawncare<br>208-695-7239 · office@sumaklawncare.com</p>
+      <p style="margin-top:24px">Juan Diego Sotomayor<br>Sumak Lawncare<br>(208) 258-3256 · office@sumaklawncare.com</p>
     </div>`;
     confirmed=await sendEmailViaResend(choice.to,subject,htmlBody,result.blob,result.filename,choice.cc,{kind:'estimate',estimate_id:id,idempotency_key:sendAttemptId('estimate',id)});
     if(!confirmed||!confirmed.id)throw new Error('The email provider did not confirm the send.');
@@ -6041,14 +6041,14 @@ function invoiceCSS(){
   return `
 *{box-sizing:border-box;}
 body{margin:0;}
-.pdf-doc{font-family:'Plus Jakarta Sans',sans-serif;color:#1a1614;padding:48px;max-width:680px;margin:0 auto;background:#fff;font-size:14px;line-height:1.5;position:relative;}
+.pdf-doc{font-family:'Plus Jakarta Sans',sans-serif;color:#1a1614;padding:32px 40px 24px;width:816px;max-width:816px;margin:0;background:#fff;font-size:14px;line-height:1.5;position:relative;}
 .pdf-doc::before{content:'';position:absolute;top:0;left:0;right:0;height:6px;background:linear-gradient(90deg,#8B1A1A,#B8523F);}
 @media (max-width:600px){
   .pdf-doc{padding:28px 18px;}
   .pdf-doc .letterhead{flex-direction:column;gap:16px;}
   .pdf-doc .doc-meta{text-align:left;}
 }
-.pdf-doc .letterhead{display:flex;justify-content:space-between;align-items:flex-start;padding:16px 0 24px;border-bottom:2px solid #1a1614;margin-bottom:28px;}
+.pdf-doc .letterhead{display:flex;justify-content:space-between;align-items:flex-start;padding:8px 0 14px;border-bottom:2px solid #1a1614;margin-bottom:18px;}
 .pdf-doc .brand{display:flex;align-items:center;gap:14px;}
 .pdf-doc .logo-img{width:76px;height:auto;flex-shrink:0;border-radius:8px;}
 .pdf-doc .brand-copy{padding-top:4px;}
@@ -6060,7 +6060,7 @@ body{margin:0;}
 .pdf-doc .doc-num{font-size:13px;font-weight:600;color:#1a1614;letter-spacing:0.02em;}
 .pdf-doc .doc-date{font-size:12px;color:#5a5250;margin-top:3px;}
 .pdf-doc .status-pill{display:inline-block;margin-top:10px;padding:5px 14px;border-radius:50px;font-size:10.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;}
-.pdf-doc .billto{display:flex;gap:0;margin-bottom:28px;background:#faf7f3;border-radius:14px;padding:18px 20px;}
+.pdf-doc .billto{display:flex;gap:0;margin-bottom:18px;background:#faf7f3;border-radius:14px;padding:16px 18px;}
 .pdf-doc .billto-block{flex:1;}
 .pdf-doc .billto-block+.billto-block{padding-left:20px;border-left:1px solid #eee2d8;}
 .pdf-doc .billto-lbl{font-size:9.5px;font-weight:700;letter-spacing:0.09em;text-transform:uppercase;color:#a09890;margin-bottom:7px;}
@@ -6080,11 +6080,12 @@ body{margin:0;}
 .pdf-doc .grand-lbl{font-family:'Cormorant Garamond',serif;font-size:15px;font-weight:600;color:#e8ddd2;}
 .pdf-doc .grand-val{font-family:'Cormorant Garamond',serif;font-size:25px;font-weight:700;color:#fff;}
 .pdf-doc .notes{margin-top:24px;padding:14px 16px;background:#faf7f3;border-radius:10px;font-size:12px;color:#5a5250;border-left:3px solid #8B1A1A;}
-.pdf-doc .footer{margin-top:40px;padding-top:22px;border-top:1px solid #eee2d8;text-align:center;}
+.pdf-doc .pdf-tail{break-inside:avoid;page-break-inside:avoid;}
+.pdf-doc .footer{margin-top:16px;padding-top:12px;border-top:1px solid #eee2d8;text-align:center;}
 .pdf-doc .thanks{font-family:'Cormorant Garamond',serif;font-size:17px;color:#8B1A1A;font-weight:600;margin-bottom:4px;letter-spacing:0.01em;}
 .pdf-doc .footer-sub{font-size:11px;color:#a09890;}
-.pdf-pack{background:#fff;}
-.pdf-photo-page{page-break-before:always;break-before:page;width:680px;max-width:680px;margin:0 auto;padding:40px 48px 36px;box-sizing:border-box;background:#fff;}
+.pdf-pack{width:816px;background:#fff;}
+.pdf-photo-page{break-before:page;page-break-before:always;width:816px;max-width:816px;margin:0;padding:32px 40px 24px;box-sizing:border-box;background:#fff;}
 .pdf-photo-page .photo-page-brand{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;letter-spacing:0.14em;color:#8B1A1A;}
 .pdf-photo-page .photo-page-kicker{font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#a09890;margin-top:2px;}
 .pdf-photo-page h2{font-family:'Cormorant Garamond',serif;font-size:32px;font-weight:600;color:#1a1614;margin:18px 0 4px;}
@@ -6104,7 +6105,7 @@ function invoiceDocHTML(inv,items,cust){
     <img class="logo-img" src="data:image/png;base64,${SUMAK_LOGO_B64}">
     <div class="brand-copy">
       <div class="brand-tag">Outdoor Maintenance · Treasure Valley, Idaho</div>
-      <div class="brand-contact">208-695-7239 · office@sumaklawncare.com</div>
+      <div class="brand-contact">(208) 258-3256 · office@sumaklawncare.com</div>
       <div class="brand-contact">913 W Florida Ave, Nampa, ID 83686</div>
     </div>
   </div>
@@ -6129,15 +6130,17 @@ function invoiceDocHTML(inv,items,cust){
   <thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Total</th></tr></thead>
   <tbody>${rows}</tbody>
 </table>
+${inv.notes?`<div class="notes"><strong>Notes:</strong> ${escBlock(inv.notes)}</div>`:''}
+<div class="pdf-tail">
 <div class="totals">
   <div class="trow"><span>Subtotal</span><span>${fmt(inv.subtotal)}</span></div>
   ${inv.tax_rate>0?`<div class="trow"><span>Tax (${inv.tax_rate}%)</span><span>${fmt(inv.tax_amount)}</span></div>`:''}
   <div class="grand"><span class="grand-lbl">Total Due</span><span class="grand-val">${fmt(inv.total)}</span></div>
 </div>
-${inv.notes?`<div class="notes"><strong>Notes:</strong> ${escBlock(inv.notes)}</div>`:''}
 <div class="footer">
   <div class="thanks">Thank you for your business</div>
-  <div class="footer-sub">Questions about this invoice? Call or text 208-695-7239.</div>
+  <div class="footer-sub">Questions about this invoice? Call or text (208) 258-3256.</div>
+</div>
 </div>
 </div>`;
 }
@@ -6285,8 +6288,8 @@ async function getInvoicePdfFile(id){
   try{
     const blob=await html2pdf().from(container.querySelector('.pdf-pack')).set({
       margin:0,filename,image:{type:'jpeg',quality:hasPhotos?0.82:0.98},
-      html2canvas:{scale:2,useCORS:true},jsPDF:{unit:'pt',format:'letter',orientation:'portrait'},
-      pagebreak:{mode:['css','legacy'],before:'.pdf-photo-page'}
+      html2canvas:{scale:2,useCORS:true,scrollX:0,scrollY:0},jsPDF:{unit:'pt',format:'letter',orientation:'portrait'},
+      pagebreak:{mode:['css','legacy'],before:'.pdf-photo-page',avoid:['.pdf-tail','tr']}
     }).outputPdf('blob');
     return {blob,filename,inv,cust,prepared:bundle.prepared,dropped:bundle.dropped};
   }finally{
@@ -6496,7 +6499,7 @@ async function emailInvoice(id){
       ${photoHtml}
       ${invoicePayEmailHTML(inv,choice.includeCard)}
       <p>Thank you for your business!</p>
-      <p style="margin-top:20px">Juan Diego Sotomayor<br>Sumak Lawncare<br>208-695-7239 · office@sumaklawncare.com</p>
+      <p style="margin-top:20px">Juan Diego Sotomayor<br>Sumak Lawncare<br>(208) 258-3256 · office@sumaklawncare.com</p>
     </div>`;
     confirmed=await sendEmailViaResend(choice.to,subject,htmlBody,result.blob,result.filename,choice.cc,{kind:'invoice',invoice_id:id,idempotency_key:sendAttemptId('invoice',id),attachments:photoFiles});
     if(!confirmed||!confirmed.id)throw new Error('The email provider did not confirm the send.');
@@ -8642,20 +8645,20 @@ async function maybeRenderPublicQuote(){
   document.body.appendChild(host);
   host.innerHTML=`<div style="max-width:560px;margin:0 auto;padding:40px 20px;text-align:center;font-family:'Plus Jakarta Sans',sans-serif;color:#3a2f28">Loading your quote…</div>`;
   if(!db){
-    host.innerHTML=quoteMessage('We could not open this quote','Please contact Sumak Lawncare at 208-695-7239.');
+    host.innerHTML=quoteMessage('We could not open this quote','Please contact Sumak Lawncare at (208) 258-3256.');
     return true;
   }
   try{
     const{data,error}=await db.rpc('get_public_quote',{p_token:token});
     const quote=Array.isArray(data)?data[0]:data;
     if(error||!quote||quote.error){
-      host.innerHTML=quoteMessage('Quote not found','This link may be incomplete. Please contact Sumak Lawncare at 208-695-7239.');
+      host.innerHTML=quoteMessage('Quote not found','This link may be incomplete. Please contact Sumak Lawncare at (208) 258-3256.');
       return true;
     }
     try{await db.rpc('mark_quote_viewed',{p_token:token});}catch(e){}
     renderPublicQuote(host,token,quote);
   }catch(e){
-    host.innerHTML=quoteMessage('Something went wrong','Please contact Sumak Lawncare at 208-695-7239.');
+    host.innerHTML=quoteMessage('Something went wrong','Please contact Sumak Lawncare at (208) 258-3256.');
   }
   return true;
 }
@@ -8719,7 +8722,7 @@ function renderPublicQuote(host,token,q){
       ${already?`
         <div style="text-align:center;margin-top:22px;padding:18px;background:#fff;border-radius:14px">
           <div style="font-size:16px;font-weight:700;color:${already==='Accepted'?'#2a6010':already==='Declined'?'#8B1A1A':'#8a6d3b'}">${already==='Accepted'?'You accepted this quote':already==='Declined'?'This quote was declined':'Changes were requested'}</div>
-          <div style="font-size:13px;color:#8a7a6e;margin-top:6px">Thank you. Questions? Call 208-695-7239.</div>
+          <div style="font-size:13px;color:#8a7a6e;margin-top:6px">Thank you. Questions? Call (208) 258-3256.</div>
         </div>
       `:`
         <div style="margin-top:22px">
@@ -8735,7 +8738,7 @@ function renderPublicQuote(host,token,q){
           </div>
         </div>
       `}
-      <div style="text-align:center;margin-top:24px;font-size:11.5px;color:#a89a8c">Sumak Lawncare · 208-695-7239 · office@sumaklawncare.com</div>
+      <div style="text-align:center;margin-top:24px;font-size:11.5px;color:#a89a8c">Sumak Lawncare · (208) 258-3256 · office@sumaklawncare.com</div>
     </div>`;
     host.querySelectorAll('input[data-pq-id]').forEach(el=>{
       el.addEventListener('change',()=>{window._pqSelected[el.getAttribute('data-pq-id')]=el.checked;draw();});
@@ -8761,7 +8764,7 @@ function renderPublicQuote(host,token,q){
       const approved=data&&data.total!=null?Number(data.total):null;
       showConfirmation(saved,approved);
     }catch(e){
-      host.innerHTML=quoteMessage("Couldn't send your response",'Please call Sumak Lawncare at 208-695-7239.');
+      host.innerHTML=quoteMessage("Couldn't send your response",'Please call Sumak Lawncare at (208) 258-3256.');
     }
   };
   function showConfirmation(response,approvedTotal){
@@ -8779,7 +8782,7 @@ function renderPublicQuote(host,token,q){
         ${totalLine}
         <div style="font-size:13px;color:#8a7a6e;margin-top:20px;padding-top:18px;border-top:1px solid #f2ede8">Estimate ${esc(q.estimate_number||'')} · ${esc(q.client_name||'')}</div>
       </div>
-      <div style="text-align:center;margin-top:24px;font-size:11.5px;color:#a89a8c">Sumak Lawncare · 208-695-7239 · office@sumaklawncare.com</div>
+      <div style="text-align:center;margin-top:24px;font-size:11.5px;color:#a89a8c">Sumak Lawncare · (208) 258-3256 · office@sumaklawncare.com</div>
     </div>`;
   }
   draw();

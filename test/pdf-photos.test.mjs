@@ -60,6 +60,18 @@ test('a photo with no size is dropped, and the page plan has no price or sub fie
   assert.deepEqual(Object.keys(plan.pages[0]).sort(), ['address', 'heading', 'kind', 'photos']);
 });
 
+test('client-facing phone numbers use the business line and send-email does not', () => {
+  const files = ['index.html', 'netlify/functions/pay.js', 'netlify/functions/public-quote.js'];
+  for (const file of files) {
+    const text = readFileSync(new URL('../' + file, import.meta.url), 'utf8');
+    assert.equal(text.includes('208-695-7239'), false, file);
+    assert.equal(text.includes('(208) 258-3256'), true, file);
+  }
+  const mailer = readFileSync(new URL('../supabase/functions/send-email/index.ts', import.meta.url), 'utf8');
+  assert.equal(mailer.includes('208-695-7239'), false);
+  assert.equal(mailer.includes('258-3256'), false);
+});
+
 test('the invoice PDF markup adds photo pages only from the attach choice and stays Sumak-only', () => {
   const app = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const fn = app.slice(app.indexOf('function invoicePhotoPagesHTML'), app.indexOf('async function blobToDataUrl'));
@@ -70,6 +82,7 @@ test('the invoice PDF markup adds photo pages only from the attach choice and st
   assert.match(pdf, /invoiceAttachPhotos/);
   assert.match(pdf, /pdf-pack/);
   assert.match(pdf, /pdf-photo-page/);
+  assert.match(pdf, /avoid:\['\.pdf-tail','tr'\]/);
   const mailer = readFileSync(new URL('../supabase/functions/send-email/index.ts', import.meta.url), 'utf8');
   assert.equal(mailer.includes('pdf-photos'), false);
 });
