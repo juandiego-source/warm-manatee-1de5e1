@@ -9,12 +9,12 @@ Nothing in this change sends mail by itself. An invoice goes out only when an ad
 - Each `job_photos` row has `kind`: `before`, `after`, or `other`. Rows that already exist become `other` and stay on the job.
 - The job screen and the invoice screen group photos into Before and After. Other is shown when a photo has no type yet. The type is chosen at upload and can be changed later.
 - `invoices.attach_job_photos` remembers the "attach files" choice. It defaults to off, so invoices that already go out with links keep doing that until someone turns files on.
-- On send, files are JPEGs resized to about 1600px on the long edge at about quality 80. The message, including the PDF, stays under about 5 MB. Photos that do not fit stay as 30-day links.
+- On send, files are JPEGs resized in the browser to about 1600px on the long edge. When attach is on, the PDF also gets Before, After, and Other pages (at most 8 photos, about 2.5 MB of JPEG data). Separate JPEG files are still attached when the whole email stays under about 5 MB. Photos that do not fit the PDF are called out on the invoice. Photos that do not fit as files stay as 30-day links.
 - `office-upload-job-photo` accepts a photo from the automation. A call with `job_id` and `kind` files it the same way the app does. A call that includes a work-order or address match, or `stage: true`, only holds the photo for review.
 - Photos to file show on the office home screen and under More. An admin picks the job and the type, then presses File on this job. Dismiss does not add the photo to a job.
 - `office-send-job-email` stays disabled and returns 410.
 
-The invoice PDF does not gain a photo page. Putting the same pictures in the PDF and in the attachments would count them twice against the 5 MB mailbox limit.
+The PDF photo pages and the separate files share one about-5 MB email budget. The PDF is built first. Separate files fill whatever room is left.
 
 Subs still cannot read client prices, invoice totals, or margins. The review queue is admin-only. Staged files live at `pending/<id>.jpg` in the private `job-photos` bucket, which the assigned-sub storage policy does not open.
 
@@ -46,7 +46,15 @@ There is no CI deploy for SQL or Edge Functions. Run this from a machine logged 
 
    Confirm in the dashboard that `office-upload-job-photo` has JWT verification off, and that `send-email` still has it on.
 4. Leave `office-send-job-email` as it is. Deploying the copy in this repo only keeps the 410 response. Do not connect a bot to it.
-5. Publish the site the way it is published today (Netlify). The static file `supabase/functions/_shared/photo-pack.js` has to be on the site. The app loads it for the size cap and the before/after groups. It contains no secret.
+5. Publish the site the way it is published today (Netlify). The app loads `supabase/functions/_shared/photo-pack.js` and `supabase/functions/_shared/pdf-photos.js` from the site. Neither file contains a secret. `pdf-photos.js` decides which photos become PDF pages. `send-email` does not import it, so a PDF-page change does not need a function deploy.
+
+## Photo pages in the PDF
+
+When "Attach photo files" is on, download, print, and the emailed PDF include extra pages after the invoice. Each page is headed SUMAK, then Before, After, or Other, plus the job address. One or two photos per page. Other photos come after Before and After. Pages do not include a sub name, sub pay, or client price.
+
+Separate JPEG files are still attached when they fit in the same about-5 MB email. The PDF is built first, so a large photo PDF leaves less room for those files. Files that do not fit stay as links. That keeps a printable set inside the PDF and loose files for the property manager when the mailbox can take them.
+
+After this change is merged, publish the Netlify site. Do not redeploy `send-email` or `office-upload-job-photo` for the PDF pages, and do not re-run the SQL.
 
 `RESEND_API_KEY` is unchanged.
 
@@ -90,7 +98,7 @@ The response for a staged photo is `{ "mode": "staged", "pending_id", "suggested
 Automated, from this repo:
 
 ```sh
-node --test test/photo-mail.test.mjs test/email-tracking.test.mjs
+node --test test/pdf-photos.test.mjs test/photo-mail.test.mjs test/email-tracking.test.mjs
 sh test/sub-access.sh
 ```
 
