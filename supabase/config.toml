@@ -13,6 +13,12 @@ verify_jwt = false
 [functions.stripe-webhook]
 verify_jwt = false
 
+# The database trigger calls this with a Vault service role key or
+# x-cron-secret. Leave the JWT check off so cron_secret alone can pass
+# the gateway. The function still rejects every other caller.
+[functions.notify-owner]
+verify_jwt = false
+
 # The photo bot calls this with x-sumak-upload-secret, not a user JWT.
 # The function compares that header to OFFICE_PHOTO_UPLOAD_SECRET and
 # rejects every other caller, including a signed-in user. Leave this off
