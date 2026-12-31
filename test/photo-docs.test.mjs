@@ -128,7 +128,18 @@ test('the migration is additive and the share page SQL omits money columns', () 
   assert.match(app, /setupPhotoUpload\('\$\{j\.id\}','during'\)/);
   assert.match(app, /retryFailedPhotoUpload/);
   assert.match(app, /downloadInspectionPdf/);
+  assert.match(app, /downloadInvoiceInspectionPdf/);
+  assert.match(app, /Download inspection PDF/);
   assert.match(app, /shareJobPhotos/);
+  assert.match(app, /PHOTO_SHARE_DEFAULT_DAYS\)\|\|30/);
+  assert.match(app, /expires in 30 days/);
+  assert.equal(app.includes('expires in 7 days'), false);
+  const subJob = app.slice(app.indexOf('Job Photos'), app.indexOf('job-thread-card'));
+  assert.match(subJob, /isAdmin\?`<button class="btn btn-red btn-full"/);
+  assert.equal(sql.includes("interval '30 days'"), true);
+  assert.match(sql, /Only the office can create photo share links/);
+  const shareFn = readFileSync(new URL('../supabase/functions/photo-share/index.ts', import.meta.url), 'utf8');
+  assert.match(shareFn, /Only the office can create a share link/);
   const inspection = app.slice(app.indexOf('async function downloadInspectionPdf'), app.indexOf('function jobPickLabel'));
   assert.equal(/job\.sub_pay|job\.client_price|j\.sub_pay|subcontractors/.test(inspection), false);
   assert.match(inspection, /photo-page-brand">SUMAK/);

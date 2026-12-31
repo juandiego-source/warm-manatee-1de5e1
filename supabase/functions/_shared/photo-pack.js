@@ -13,7 +13,7 @@ export const PHOTO_KIND_LABELS = {
 };
 export const PHOTO_CAPTION_MAX = 500;
 export const PHOTO_BUCKET_MAX_BYTES = 20 * 1024 * 1024;
-export const PHOTO_SHARE_DEFAULT_DAYS = 7;
+export const PHOTO_SHARE_DEFAULT_DAYS = 30;
 export const PHOTO_SHARE_MAX_DAYS = 30;
 export const PHOTO_SHARE_TOKEN_BYTES = 32;
 export const PHOTO_LONG_EDGE = 1600;

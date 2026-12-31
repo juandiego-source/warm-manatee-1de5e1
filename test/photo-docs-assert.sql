@@ -71,7 +71,7 @@ BEGIN
     '11111111-1111-4111-8111-111111111111',
     'job',
     repeat('a', 64),
-    now() + interval '7 days'
+    now() + interval '30 days'
   );
 
   IF public.photo_share_payload(repeat('a', 64)) ->> 'job_number' IS DISTINCT FROM 'SMK-A' THEN
@@ -113,6 +113,10 @@ BEGIN
   EXCEPTION
     WHEN insufficient_privilege THEN
       NULL;
+    WHEN raise_exception THEN
+      IF SQLERRM <> 'Only the office can create photo share links' THEN
+        RAISE;
+      END IF;
   END;
 
   BEGIN

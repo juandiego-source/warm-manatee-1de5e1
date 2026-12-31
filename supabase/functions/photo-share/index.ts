@@ -1,6 +1,8 @@
 // Public photo share lookup. No login. The secret is the token in /s/<token>.
 // Returns SUMAK-safe fields and short-lived signed image URLs.
 // Never returns client price, sub name, sub pay, margin, or customer contact.
+// This function only opens an existing office-created link. It does not create
+// share links. Links last 30 days. A sub cannot create a link here or in the table.
 //
 // Deploy with the gateway JWT check OFF:
 //   supabase functions deploy photo-share --no-verify-jwt --project-ref nrnnpprcshkgroghhbro
@@ -53,6 +55,9 @@ Deno.serve(async (req) => {
     return json(400, { error: 'JSON body required.' });
   }
 
+  if (body && (body.action === 'create' || body.create || body.job_id || body.photo_id)) {
+    return json(403, { error: 'Only the office can create a share link.' });
+  }
   const tokenHash = await hashShareToken(body && body.token);
   if (!tokenHash) return json(404, { error: 'This photo link is not available.' });
 

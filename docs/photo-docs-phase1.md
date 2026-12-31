@@ -9,8 +9,8 @@ Video, voice notes, GPS, and the Spanish field view are not in this phase. The n
 - Photo kinds are Before, During, After, Problem, and Other. Existing Before, After, and Other photos keep that meaning.
 - Each photo can have an optional note. The live `caption` column already existed. Two photos already have a note, and those notes stay.
 - Admin job and invoice screens show a Before/After comparison when those photos exist.
-- An admin can copy a 7-day SUMAK link for one photo or the whole job set and paste it into WhatsApp. The page shows branding, address, date, photos, and notes. It does not show prices, sub names, sub pay, or margins.
-- An admin can download an inspection PDF for a job with the same limits.
+- An admin can copy a 30-day SUMAK link for one photo or the whole job set and paste it into WhatsApp. The page shows branding, address, date, photos, and notes. It does not show prices, sub names, sub pay, or margins. Subs cannot create share links. The sub screen hides the button, row security and a table trigger reject a sub insert, and `photo-share` only opens an existing link.
+- An admin can download an inspection PDF from the job screen and from the invoice screen. Invoice email sending is unchanged. Attaching that inspection PDF to property-manager emails is a possible follow-up.
 - Phone uploads still resize in the browser. A failed upload retries, then shows Saved or Failed with a Retry button.
 - The `job-photos` bucket gets a 20 MB limit. Existing files stay. Message photos still upload the original image type.
 

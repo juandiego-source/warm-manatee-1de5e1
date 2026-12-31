@@ -157,9 +157,12 @@ CREATE TABLE IF NOT EXISTS public.photo_shares (
   photo_id uuid,
   scope text NOT NULL,
   token_hash text NOT NULL,
-  expires_at timestamptz NOT NULL,
+  expires_at timestamptz NOT NULL DEFAULT (now() + interval '30 days'),
   revoked_at timestamptz
 );
+
+ALTER TABLE public.photo_shares
+  ALTER COLUMN expires_at SET DEFAULT (now() + interval '30 days');
 
 DO $share_constraints$
 BEGIN
@@ -239,7 +242,33 @@ CREATE INDEX IF NOT EXISTS photo_shares_expires_at_idx
   WHERE revoked_at IS NULL;
 
 COMMENT ON TABLE public.photo_shares IS
-  'Expiring photo share links. token_hash is SHA-256 of the public token. No prices, sub names, or pay are stored here.';
+  'Office-only photo share links. Default expiry is 30 days. token_hash is SHA-256 of the public token. No prices, sub names, or pay are stored here.';
+
+CREATE OR REPLACE FUNCTION public.photo_shares_admin_only()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public
+AS $fn$
+DECLARE
+  actor text := current_user;
+  active_role text := nullif(current_setting('role', true), 'none');
+BEGIN
+  IF public.is_admin()
+     OR actor IN ('postgres', 'service_role')
+     OR active_role IN ('postgres', 'service_role')
+  THEN
+    RETURN NEW;
+  END IF;
+  RAISE EXCEPTION 'Only the office can create photo share links';
+END
+$fn$;
+
+DROP TRIGGER IF EXISTS photo_shares_admin_only_trigger ON public.photo_shares;
+CREATE TRIGGER photo_shares_admin_only_trigger
+  BEFORE INSERT OR UPDATE ON public.photo_shares
+  FOR EACH ROW
+  EXECUTE FUNCTION public.photo_shares_admin_only();
 
 REVOKE ALL ON TABLE public.photo_shares FROM PUBLIC, anon;
 GRANT SELECT, INSERT, UPDATE ON TABLE public.photo_shares TO authenticated;

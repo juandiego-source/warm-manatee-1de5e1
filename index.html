@@ -1319,7 +1319,7 @@ Do Good Properties, 208-555-9876, , Caldwell"></textarea>
   <div id="photo-lightbox-nav">
     <button class="lb-nav-btn" onclick="lightboxNav(-1)">‹</button>
     <button class="lb-nav-btn" onclick="lightboxNav(1)">›</button>
-    <button class="lb-nav-btn" id="photo-lightbox-share" onclick="shareCurrentPhoto()" title="Share this photo">↗</button>
+    <button class="lb-nav-btn" id="photo-lightbox-share" onclick="shareCurrentPhoto()" title="Share this photo" style="display:none">↗</button>
   </div>
 </div>
 </div>
@@ -6029,7 +6029,7 @@ async function openInvDetail(id){
       ${inv.notes?`<div style="margin-top:12px;font-size:12px;color:var(--ink2);border-top:1px solid var(--line);padding-top:10px;white-space:pre-wrap">${escBlock(inv.notes)}</div>`:''}
       ${invoiceCardLinkHTML(inv)}
     </div>
-    ${currentProfile?.role==='admin'?`<div class="detail-card" id="inv-photo-block"><div class="detail-section-lbl">Job photos</div><div id="inv-photo-grid" style="font-size:12.5px;color:var(--ink3)">Loading photos…</div><label style="display:flex;gap:10px;align-items:center;min-height:44px;margin-top:10px;font-size:13px;color:var(--ink2);cursor:pointer"><input type="checkbox" id="inv-include-photos-detail" ${invoiceIncludePhotos(inv)?'checked':''} style="width:22px;height:22px;flex-shrink:0" onchange="setInvoiceIncludePhotos('${inv.id}',this.checked)"> Email photo links</label><label style="display:flex;gap:10px;align-items:center;min-height:44px;font-size:13px;color:var(--ink2);cursor:pointer"><input type="checkbox" id="inv-attach-photos-detail" ${invoiceAttachPhotos(inv)?'checked':''} style="width:22px;height:22px;flex-shrink:0" onchange="setInvoiceAttachPhotos('${inv.id}',this.checked)"> Attach photo files and PDF pages</label><div style="font-size:11.5px;color:var(--ink3);line-height:1.4">Checked invoices add Before and After pages to the PDF and attach JPEG files when the email stays under about 5 MB. Nothing from the sub is included.</div><div id="inv-photo-pdf-warn" style="font-size:12px;color:var(--gold);line-height:1.4;margin-top:6px"></div></div>`:''}
+    ${currentProfile?.role==='admin'?`<div class="detail-card" id="inv-photo-block"><div class="detail-section-lbl">Job photos</div><div id="inv-photo-grid" style="font-size:12.5px;color:var(--ink3)">Loading photos…</div><button class="btn btn-red btn-full" type="button" style="margin-top:10px" onclick="downloadInvoiceInspectionPdf('${inv.id}')">Download inspection PDF</button><div style="font-size:11.5px;color:var(--ink3);line-height:1.4;margin-top:6px">Download this PDF to send or attach yourself. Invoice email sending is unchanged.</div><label style="display:flex;gap:10px;align-items:center;min-height:44px;margin-top:10px;font-size:13px;color:var(--ink2);cursor:pointer"><input type="checkbox" id="inv-include-photos-detail" ${invoiceIncludePhotos(inv)?'checked':''} style="width:22px;height:22px;flex-shrink:0" onchange="setInvoiceIncludePhotos('${inv.id}',this.checked)"> Email photo links</label><label style="display:flex;gap:10px;align-items:center;min-height:44px;font-size:13px;color:var(--ink2);cursor:pointer"><input type="checkbox" id="inv-attach-photos-detail" ${invoiceAttachPhotos(inv)?'checked':''} style="width:22px;height:22px;flex-shrink:0" onchange="setInvoiceAttachPhotos('${inv.id}',this.checked)"> Attach photo files and PDF pages</label><div style="font-size:11.5px;color:var(--ink3);line-height:1.4">Checked invoices add Before and After pages to the PDF and attach JPEG files when the email stays under about 5 MB. Nothing from the sub is included.</div><div id="inv-photo-pdf-warn" style="font-size:12px;color:var(--gold);line-height:1.4;margin-top:6px"></div></div>`:''}
     ${invoiceTimelineHTML(inv)}
     <div class="action-row">
       ${inv.status!=='Paid'&&inv.status!=='Cancelled'?`<button class="action-btn ab-green" onclick="openInvoicePaid('${inv.id}')">${ICONS.dollar} Mark as Paid</button>`:''}
@@ -6037,6 +6037,7 @@ async function openInvDetail(id){
       ${inv.status==='Paid'?`<button class="action-btn ab-glass" onclick="openInvoicePaid('${inv.id}')">${ICONS.pencil} Edit payment</button>`:''}
       ${inv.status==='Unpaid'?`<button class="action-btn ab-red" onclick="markInvOverdue('${inv.id}')">${ICONS.alert} Mark Overdue</button>`:''}
       <button class="action-btn ab-glass" onclick="printInvoice('${inv.id}')">${ICONS.printer} Print / Save PDF</button>
+      ${isAdmin?`<button class="action-btn ab-red" onclick="downloadInvoiceInspectionPdf('${inv.id}')">${ICONS.printer} Inspection PDF</button>`:''}
       <button class="action-btn ab-glass" onclick="shareInvoicePdf('${inv.id}')">${ICONS.send} Share / Text PDF</button>
       <button class="action-btn ab-red" data-outbound-send="invoice" onclick="emailInvoice('${inv.id}')">${ICONS.send} Email to Client</button>
       <button class="action-btn ab-glass" onclick="toggleInvoiceSent('${inv.id}')">${inv.sent_at?ICONS.check+' Sent (tap to undo)':ICONS.send+' Mark as Sent'}</button>
@@ -7435,7 +7436,7 @@ async function createPhotoShare(jobId,photoId){
     token=photoApi().newShareToken();
     hash=await photoApi().hashShareToken(token);
   }catch(e){toast('Could not create a share link');return null;}
-  const days=(window.SumakPhotos&&window.SumakPhotos.PHOTO_SHARE_DEFAULT_DAYS)||7;
+  const days=(window.SumakPhotos&&window.SumakPhotos.PHOTO_SHARE_DEFAULT_DAYS)||30;
   const expires=new Date(Date.now()+days*24*60*60*1000).toISOString();
   const row={
     job_id:job,
@@ -7453,12 +7454,13 @@ async function createPhotoShare(jobId,photoId){
   return {token,url:sharePageUrl(token),expires};
 }
 async function shareJobPhotos(jobId){
+  if(currentProfile?.role!=='admin'){toast('Only the office can create a share link');return;}
   const made=await createPhotoShare(jobId,null);
   if(!made)return;
   const box=document.getElementById('photo-share-box-'+jobId);
   if(box){
     box.style.display='';
-    box.innerHTML=`WhatsApp link, expires in 7 days:<br><a href="${safeUrlAttr(made.url)}" target="_blank" rel="noopener">${esc(made.url)}</a><br><button class="btn btn-glass btn-sm" type="button" style="margin-top:8px" onclick="copyPhotoShare('${made.url}')">Copy link</button>`;
+    box.innerHTML=`WhatsApp link, expires in 30 days:<br><a href="${safeUrlAttr(made.url)}" target="_blank" rel="noopener">${esc(made.url)}</a><br><button class="btn btn-glass btn-sm" type="button" style="margin-top:8px" onclick="copyPhotoShare('${made.url}')">Copy link</button>`;
   }
   try{await navigator.clipboard.writeText(made.url);}catch(e){}
   toast('Share link copied');
@@ -7540,6 +7542,17 @@ async function downloadInspectionPdf(jobId){
   }finally{
     document.body.removeChild(container);
   }
+}
+async function downloadInvoiceInspectionPdf(invId){
+  if(currentProfile?.role!=='admin')return;
+  const inv=(invoices||[]).find(x=>x.id===invId);
+  let jobId=inv&&inv.job_id;
+  if(!jobId){
+    const res=await db.from('invoice_items').select('job_id').eq('invoice_id',invId);
+    jobId=((res.data||[]).map(row=>row.job_id).find(Boolean))||'';
+  }
+  if(!jobId){toast('Link this invoice to a job to download the inspection PDF');return;}
+  await downloadInspectionPdf(jobId);
 }
 function jobPickLabel(job){
   const num=job&&job.job_number||'Job';
@@ -7704,7 +7717,7 @@ async function openJobDetail(id){
       </div>
       <input class="form-input photo-caption" id="photo-upload-note-${j.id}" maxlength="500" placeholder="Optional note for the next photos">
       <div class="photo-upload-status" id="photo-upload-status-${j.id}"></div>
-      ${isAdmin?`<div class="photo-tools"><button class="btn btn-glass btn-sm" type="button" onclick="shareJobPhotos('${j.id}')">Share photos</button><button class="btn btn-glass btn-sm" type="button" onclick="downloadInspectionPdf('${j.id}')">Inspection PDF</button></div><div class="photo-share-box" id="photo-share-box-${j.id}" style="display:none"></div>`:''}
+      ${isAdmin?`<button class="btn btn-red btn-full" type="button" style="margin-top:10px" onclick="downloadInspectionPdf('${j.id}')">Download inspection PDF</button><div class="photo-tools"><button class="btn btn-glass btn-sm" type="button" onclick="shareJobPhotos('${j.id}')">Share photos</button></div><div class="photo-share-box" id="photo-share-box-${j.id}" style="display:none"></div>`:''}
     </div>
     <div class="detail-card" id="job-thread-card">
       <div class="detail-section-lbl">Messages</div>
