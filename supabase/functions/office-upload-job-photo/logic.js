@@ -62,7 +62,7 @@ export async function performPhotoUpload({ method, headerSecret, expectedSecret,
     if (mode.error) return fail(400, mode.error);
     const kindInput = body.kind == null || String(body.kind).trim() === '' ? 'other' : body.kind;
     const kind = normalizePhotoKind(kindInput);
-    if (!kind) return fail(400, 'Kind must be before, after, or other.');
+    if (!kind) return fail(400, 'Kind must be before, during, after, problem, or other.');
     const image = imageBytes(body);
     if (image.error) return fail(400, image.error);
     const jpeg = await deps.compress(image.bytes);

@@ -2,7 +2,20 @@
 // The app, send-email, and office-upload-job-photo all use this file.
 // No secrets and no network calls belong here.
 
-export const PHOTO_KINDS = ['before', 'after', 'other'];
+export const PHOTO_KINDS = ['before', 'during', 'after', 'problem', 'other'];
+export const PHOTO_KIND_ORDER = ['before', 'during', 'after', 'problem', 'other'];
+export const PHOTO_KIND_LABELS = {
+  before: 'Before',
+  during: 'During',
+  after: 'After',
+  problem: 'Problem',
+  other: 'Other',
+};
+export const PHOTO_CAPTION_MAX = 500;
+export const PHOTO_BUCKET_MAX_BYTES = 20 * 1024 * 1024;
+export const PHOTO_SHARE_DEFAULT_DAYS = 30;
+export const PHOTO_SHARE_MAX_DAYS = 30;
+export const PHOTO_SHARE_TOKEN_BYTES = 32;
 export const PHOTO_LONG_EDGE = 1600;
 export const PHOTO_JPEG_QUALITY = 80;
 export const PHOTO_EMAIL_CAP = 5_000_000;
@@ -28,7 +41,7 @@ export function normalizePhotoKind(value) {
 }
 
 export function groupPhotos(rows) {
-  const groups = { before: [], after: [], other: [] };
+  const groups = { before: [], during: [], after: [], problem: [], other: [] };
   for (const row of rows || []) {
     const kind = normalizePhotoKind(row && row.kind) || 'other';
     groups[kind].push(row);
@@ -38,7 +51,16 @@ export function groupPhotos(rows) {
 
 export function orderedForEmail(rows) {
   const groups = groupPhotos(rows);
-  return [...groups.before, ...groups.after, ...groups.other];
+  return PHOTO_KIND_ORDER.flatMap((kind) => groups[kind] || []);
+}
+
+export function photoKindLabel(kind) {
+  return PHOTO_KIND_LABELS[normalizePhotoKind(kind) || 'other'] || 'Other';
+}
+
+export function cleanPhotoCaption(value) {
+  const text = String(value || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+  return text ? text.slice(0, PHOTO_CAPTION_MAX) : '';
 }
 
 export function photoFilename(kind, number) {
@@ -48,12 +70,68 @@ export function photoFilename(kind, number) {
 }
 
 export function assignPhotoFilenames(photos) {
-  const counts = { before: 0, after: 0, other: 0 };
+  // during, problem, and other stay photo-N.jpg so a live send-email that
+  // still allows only before/after/photo names can attach them.
+  const counts = { before: 0, after: 0, photo: 0 };
   return (photos || []).map((photo) => {
     const kind = normalizePhotoKind(photo && photo.kind) || 'other';
-    counts[kind] += 1;
-    return { ...photo, kind, filename: photoFilename(kind, counts[kind]) };
+    const bucket = kind === 'before' || kind === 'after' ? kind : 'photo';
+    counts[bucket] += 1;
+    return { ...photo, kind, filename: photoFilename(kind, counts[bucket]) };
   });
+}
+
+export function beforeAfterPairs(rows) {
+  const groups = groupPhotos(rows);
+  const n = Math.max(groups.before.length, groups.after.length);
+  const pairs = [];
+  for (let i = 0; i < n; i++) {
+    pairs.push({ before: groups.before[i] || null, after: groups.after[i] || null });
+  }
+  return pairs;
+}
+
+export function newShareToken() {
+  const bytes = new Uint8Array(PHOTO_SHARE_TOKEN_BYTES);
+  crypto.getRandomValues(bytes);
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+export async function hashShareToken(token) {
+  const value = String(token || '').trim();
+  if (!/^[A-Za-z0-9_-]{32,86}$/.test(value)) return '';
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+const SHARE_BLOCKED = /client_price|sub_pay|margin|invoice|subcontractor|customer_name|profit/i;
+
+export function publicShareView(payload) {
+  const src = payload && typeof payload === 'object' ? payload : {};
+  if (src.expired) return { expired: true };
+  const photos = Array.isArray(src.photos) ? src.photos : [];
+  const view = {
+    expired: false,
+    brand: 'SUMAK',
+    scope: src.scope === 'photo' ? 'photo' : 'job',
+    address: String(src.address || '').replace(/\s+/g, ' ').trim().slice(0, 200),
+    job_number: String(src.job_number || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 32),
+    job_date: src.job_date ? String(src.job_date).slice(0, 10) : '',
+    expires_at: src.expires_at || '',
+    photos: photos.map((photo) => ({
+      id: cleanUuid(photo && photo.id),
+      kind: normalizePhotoKind(photo && photo.kind) || 'other',
+      caption: cleanPhotoCaption(photo && photo.caption),
+      url: String((photo && photo.url) || ''),
+    })).filter((photo) => photo.url.startsWith('https://')),
+  };
+  const dumped = JSON.stringify(view);
+  if (SHARE_BLOCKED.test(dumped)) {
+    return { expired: true };
+  }
+  return view;
 }
 
 export function attachmentWireBytes(decodedBytes) {

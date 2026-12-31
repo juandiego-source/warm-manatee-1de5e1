@@ -7,11 +7,11 @@ import { normalizePhotoKind, orderedForEmail } from './photo-pack.js';
 export const PDF_PHOTO_MAX = 8;
 export const PDF_PHOTO_BYTE_BUDGET = 2_500_000;
 
-const HEADING = { before: 'Before', after: 'After', other: 'Other' };
+const HEADING = { before: 'Before', during: 'During', after: 'After', problem: 'Problem', other: 'Other' };
 
 // photos: already classified, each may carry bytes, address, and kind.
-// Before, then After, then Other. Two photos per page. A page does not mix
-// a kind or an address. Photos past the count or the byte budget are dropped.
+// Before, During, After, Problem, then Other. Two photos per page. A page does
+// not mix a kind or an address. Photos past the count or the byte budget are dropped.
 export function planInvoicePhotoPages(photos, { maxPhotos = PDF_PHOTO_MAX, byteBudget = PDF_PHOTO_BYTE_BUDGET } = {}) {
   const ordered = orderedForEmail(photos || []);
   const kept = [];

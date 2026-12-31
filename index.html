@@ -393,13 +393,26 @@ textarea.form-input{resize:vertical;min-height:80px;line-height:1.5;}
 .photo-del{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,0.5);border:none;color:white;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2;}
 .photo-upload-btn{width:100%;padding:14px;background:var(--glass);border:2px dashed rgba(255,255,255,0.16);border-radius:var(--rsm);font-size:14px;font-weight:600;color:var(--ink2);font-family:'Plus Jakarta Sans',sans-serif;cursor:pointer;text-align:center;margin-top:8px;backdrop-filter:var(--blur-sm);}
 .photo-upload-btn:active{border-color:var(--red);color:var(--red);}
-.photo-upload-row{display:flex;gap:8px;margin-top:8px;}
+.photo-upload-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;}
 .photo-upload-row .photo-upload-btn{flex:1;margin-top:0;padding:10px 6px;font-size:12.5px;}
 .photo-group{margin-top:12px;}
 .photo-group-lbl{font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--ink3);}
 .photo-empty{font-size:12px;color:var(--ink3);margin-top:6px;}
 .photo-cell{min-width:0;}
-.photo-kind{width:100%;margin-top:4px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,0.04);color:var(--ink2);font-family:inherit;}
+.photo-kind,.photo-caption{width:100%;margin-top:4px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,0.04);color:var(--ink2);font-family:inherit;font-size:12px;}
+.photo-caption{min-height:36px;}
+.photo-tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
+.photo-tools .btn{flex:1;min-width:120px;}
+.photo-compare{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;}
+.photo-compare figure{margin:0;background:rgba(255,255,255,0.04);border:1px solid var(--line);border-radius:var(--rsm);overflow:hidden;}
+.photo-compare img{width:100%;aspect-ratio:1;object-fit:cover;display:block;cursor:pointer;}
+.photo-compare figcaption{padding:6px 8px;font-size:11px;color:var(--ink3);}
+.photo-compare .lbl{font-size:10px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--ink3);padding:6px 8px 0;}
+.photo-upload-status{margin-top:8px;font-size:12px;color:var(--ink2);}
+.photo-upload-status .fail{color:var(--rose);}
+.photo-upload-status .ok{color:var(--green);}
+.photo-share-box{margin-top:8px;padding:10px;border-radius:var(--rxs);background:rgba(255,255,255,0.04);font-size:12px;word-break:break-all;}
+#photo-lightbox-caption{position:absolute;left:20px;right:20px;bottom:78px;text-align:center;color:#fff;font-size:13px;}
 .pending-photo img{width:100%;max-height:280px;object-fit:cover;border-radius:var(--rsm);background:rgba(255,255,255,0.04);}
 #photo-lightbox{position:fixed;inset:0;z-index:1000;background:rgba(10,8,7,0.94);display:none;align-items:center;justify-content:center;padding:calc(24px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px));}
 #photo-lightbox.open{display:flex;}
@@ -1302,9 +1315,11 @@ Do Good Properties, 208-555-9876, , Caldwell"></textarea>
   <div id="photo-lightbox-count"></div>
   <button id="photo-lightbox-close" onclick="closeLightbox()">×</button>
   <img id="photo-lightbox-img" src="">
+  <div id="photo-lightbox-caption"></div>
   <div id="photo-lightbox-nav">
     <button class="lb-nav-btn" onclick="lightboxNav(-1)">‹</button>
     <button class="lb-nav-btn" onclick="lightboxNav(1)">›</button>
+    <button class="lb-nav-btn" id="photo-lightbox-share" onclick="shareCurrentPhoto()" title="Share this photo" style="display:none">↗</button>
   </div>
 </div>
 </div>
@@ -6014,7 +6029,7 @@ async function openInvDetail(id){
       ${inv.notes?`<div style="margin-top:12px;font-size:12px;color:var(--ink2);border-top:1px solid var(--line);padding-top:10px;white-space:pre-wrap">${escBlock(inv.notes)}</div>`:''}
       ${invoiceCardLinkHTML(inv)}
     </div>
-    ${currentProfile?.role==='admin'?`<div class="detail-card" id="inv-photo-block"><div class="detail-section-lbl">Job photos</div><div id="inv-photo-grid" style="font-size:12.5px;color:var(--ink3)">Loading photos…</div><label style="display:flex;gap:10px;align-items:center;min-height:44px;margin-top:10px;font-size:13px;color:var(--ink2);cursor:pointer"><input type="checkbox" id="inv-include-photos-detail" ${invoiceIncludePhotos(inv)?'checked':''} style="width:22px;height:22px;flex-shrink:0" onchange="setInvoiceIncludePhotos('${inv.id}',this.checked)"> Email photo links</label><label style="display:flex;gap:10px;align-items:center;min-height:44px;font-size:13px;color:var(--ink2);cursor:pointer"><input type="checkbox" id="inv-attach-photos-detail" ${invoiceAttachPhotos(inv)?'checked':''} style="width:22px;height:22px;flex-shrink:0" onchange="setInvoiceAttachPhotos('${inv.id}',this.checked)"> Attach photo files and PDF pages</label><div style="font-size:11.5px;color:var(--ink3);line-height:1.4">Checked invoices add Before and After pages to the PDF and attach JPEG files when the email stays under about 5 MB. Nothing from the sub is included.</div><div id="inv-photo-pdf-warn" style="font-size:12px;color:var(--gold);line-height:1.4;margin-top:6px"></div></div>`:''}
+    ${currentProfile?.role==='admin'?`<div class="detail-card" id="inv-photo-block"><div class="detail-section-lbl">Job photos</div><div id="inv-photo-grid" style="font-size:12.5px;color:var(--ink3)">Loading photos…</div><button class="btn btn-red btn-full" type="button" style="margin-top:10px" onclick="downloadInvoiceInspectionPdf('${inv.id}')">Download inspection PDF</button><div style="font-size:11.5px;color:var(--ink3);line-height:1.4;margin-top:6px">Download this PDF to send or attach yourself. Invoice email sending is unchanged.</div><label style="display:flex;gap:10px;align-items:center;min-height:44px;margin-top:10px;font-size:13px;color:var(--ink2);cursor:pointer"><input type="checkbox" id="inv-include-photos-detail" ${invoiceIncludePhotos(inv)?'checked':''} style="width:22px;height:22px;flex-shrink:0" onchange="setInvoiceIncludePhotos('${inv.id}',this.checked)"> Email photo links</label><label style="display:flex;gap:10px;align-items:center;min-height:44px;font-size:13px;color:var(--ink2);cursor:pointer"><input type="checkbox" id="inv-attach-photos-detail" ${invoiceAttachPhotos(inv)?'checked':''} style="width:22px;height:22px;flex-shrink:0" onchange="setInvoiceAttachPhotos('${inv.id}',this.checked)"> Attach photo files and PDF pages</label><div style="font-size:11.5px;color:var(--ink3);line-height:1.4">Checked invoices add Before and After pages to the PDF and attach JPEG files when the email stays under about 5 MB. Nothing from the sub is included.</div><div id="inv-photo-pdf-warn" style="font-size:12px;color:var(--gold);line-height:1.4;margin-top:6px"></div></div>`:''}
     ${invoiceTimelineHTML(inv)}
     <div class="action-row">
       ${inv.status!=='Paid'&&inv.status!=='Cancelled'?`<button class="action-btn ab-green" onclick="openInvoicePaid('${inv.id}')">${ICONS.dollar} Mark as Paid</button>`:''}
@@ -6022,6 +6037,7 @@ async function openInvDetail(id){
       ${inv.status==='Paid'?`<button class="action-btn ab-glass" onclick="openInvoicePaid('${inv.id}')">${ICONS.pencil} Edit payment</button>`:''}
       ${inv.status==='Unpaid'?`<button class="action-btn ab-red" onclick="markInvOverdue('${inv.id}')">${ICONS.alert} Mark Overdue</button>`:''}
       <button class="action-btn ab-glass" onclick="printInvoice('${inv.id}')">${ICONS.printer} Print / Save PDF</button>
+      ${isAdmin?`<button class="action-btn ab-red" onclick="downloadInvoiceInspectionPdf('${inv.id}')">${ICONS.printer} Inspection PDF</button>`:''}
       <button class="action-btn ab-glass" onclick="shareInvoicePdf('${inv.id}')">${ICONS.send} Share / Text PDF</button>
       <button class="action-btn ab-red" data-outbound-send="invoice" onclick="emailInvoice('${inv.id}')">${ICONS.send} Email to Client</button>
       <button class="action-btn ab-glass" onclick="toggleInvoiceSent('${inv.id}')">${inv.sent_at?ICONS.check+' Sent (tap to undo)':ICONS.send+' Mark as Sent'}</button>
@@ -6093,7 +6109,12 @@ body{margin:0;}
 .pdf-photo-page img{width:100%;object-fit:contain;background:#f6f1eb;border-radius:8px;display:block;}
 .pdf-photo-page.one img{max-height:760px;}
 .pdf-photo-page.two img{max-height:340px;margin-bottom:14px;}
-.pdf-photo-page.two img:last-child{margin-bottom:0;}`;
+.pdf-photo-page.two img:last-child{margin-bottom:0;}
+.pdf-photo-page .photo-page-note{font-size:12px;color:#5a5250;margin:-8px 0 12px;}
+.pdf-compare{display:flex;gap:12px;margin:12px 0 8px;}
+.pdf-compare figure{flex:1;margin:0;}
+.pdf-compare img{max-height:280px;}
+.pdf-compare figcaption{font-size:11px;color:#5a5250;margin-top:4px;}`;
 }
 function invoiceDocHTML(inv,items,cust){
   const statusColor={Paid:'#2a6010',Unpaid:'#7a4500',Overdue:'#8B1A1A'}[inv.status]||'#7a4500';
@@ -6214,7 +6235,8 @@ function invoicePhotoPagesHTML(pages){
     const imgs=(page.photos||[]).map(photo=>{
       const src=String(photo.dataUrl||'');
       if(!src.startsWith('data:image/jpeg'))return '';
-      return `<img src="${src}" alt="${esc(page.heading||'Job photo')}">`;
+      const note=photoCaptionOf(photo);
+      return `<img src="${src}" alt="${esc(page.heading||'Job photo')}">${note?`<div class="photo-page-note">${esc(note)}</div>`:''}`;
     }).filter(Boolean);
     if(!imgs.length)return '';
     const count=imgs.length===1?'one':'two';
@@ -6942,11 +6964,15 @@ function photoKindOf(row){
 }
 function safeDomId(id){return /^[0-9a-f-]{36}$/i.test(String(id||''))?String(id):'';}
 async function loadJobPhotoRows(apply){
-  let res=await apply(db.from('job_photos').select('id,job_id,url,created_at,kind'));
+  let res=await apply(db.from('job_photos').select('id,job_id,url,created_at,kind,caption,media_type'));
   const msg=res.error&&res.error.message||'';
+  if(res.error&&/caption|media_type/i.test(msg))res=await apply(db.from('job_photos').select('id,job_id,url,created_at,kind'));
   if(res.error&&/kind/i.test(msg))res=await apply(db.from('job_photos').select('id,job_id,url,created_at'));
   if(res.error){console.error('job_photos',res.error);return [];}
-  return res.data||[];
+  return (res.data||[]).filter(p=>!p.media_type||p.media_type==='photo');
+}
+function photoCaptionOf(row){
+  try{return photoApi().cleanPhotoCaption(row&&row.caption);}catch(e){return String(row&&row.caption||'').trim();}
 }
 async function signJobPhotoRows(rows,seconds){
   const signed=await Promise.all((rows||[]).map(async p=>{
@@ -6964,28 +6990,45 @@ async function jobPhotosForJobs(jobIds,seconds){
 }
 let invoiceDetailPhotos=[];
 function photoKindOptions(selected){
-  return ['before','after','other'].map(kind=>`<option value="${kind}" ${kind===selected?'selected':''}>${kind==='before'?'Before':kind==='after'?'After':'Other'}</option>`).join('');
+  const labels={before:'Before',during:'During',after:'After',problem:'Problem',other:'Other'};
+  return ['before','during','after','problem','other'].map(kind=>`<option value="${kind}" ${kind===selected?'selected':''}>${labels[kind]}</option>`).join('');
 }
-function photoGroupsHTML(photos,{editable,jobId,openFn}){
+function photoCompareHTML(photos,openFn){
+  let pairs=[];
+  try{pairs=photoApi().beforeAfterPairs(photos);}catch(e){pairs=[];}
+  if(!pairs.length)return '';
+  return `<div class="photo-group"><div class="photo-group-lbl">Before and after</div>${pairs.map(pair=>{
+    const side=(label,photo,kind)=>{
+      if(!photo)return `<figure><div class="lbl">${label}</div><figcaption>None yet</figcaption></figure>`;
+      const idx=(photos||[]).findIndex(p=>p.id===photo.id);
+      const note=photoCaptionOf(photo);
+      return `<figure><div class="lbl">${label}</div><img src="${safeUrlAttr(photo.signedUrl)}" alt="${label} photo" onclick="${openFn}(${idx<0?0:idx})">${note?`<figcaption>${esc(note)}</figcaption>`:''}</figure>`;
+    };
+    return `<div class="photo-compare">${side('Before',pair.before,'before')}${side('After',pair.after,'after')}</div>`;
+  }).join('')}</div>`;
+}
+function photoGroupsHTML(photos,{editable,jobId,openFn,compare}){
   const api=window.SumakPhotos;
-  const groups=api?api.groupPhotos(photos):{before:[],after:[],other:photos||[]};
-  const order=['before','after','other'];
-  const labels={before:'Before',after:'After',other:'Other'};
+  const groups=api?api.groupPhotos(photos):{before:[],during:[],after:[],problem:[],other:photos||[]};
+  const order=['before','during','after','problem','other'];
+  const labels={before:'Before',during:'During',after:'After',problem:'Problem',other:'Other'};
   let index=0;
-  return order.map(key=>{
+  const grouped=order.map(key=>{
     const rows=groups[key]||[];
-    if(key==='other'&&!rows.length)return '';
+    if((key==='other'||key==='during'||key==='problem')&&!rows.length)return '';
     const cells=rows.map(p=>{
       const i=index++;
       const id=safeDomId(p.id);
       const ownJob=safeDomId(p.job_id||jobId);
       const select=editable&&id?`<select class="photo-kind" aria-label="Photo type" onchange="setJobPhotoKind('${id}','${ownJob}',this.value)">${photoKindOptions(photoKindOf(p))}</select>`:'';
+      const caption=editable&&id?`<input class="photo-caption" maxlength="500" aria-label="Photo note" placeholder="Optional note" value="${escapeAttr(photoCaptionOf(p))}" onchange="setJobPhotoCaption('${id}','${ownJob}',this.value)">`:(photoCaptionOf(p)?`<div class="photo-empty">${esc(photoCaptionOf(p))}</div>`:'');
       const del=editable&&id&&ownJob?`<button class="photo-del" type="button" onclick="event.stopPropagation();deletePhoto('${id}','${ownJob}')">×</button>`:'';
-      return `<div class="photo-cell"><div class="photo-thumb"><img src="${safeUrlAttr(p.signedUrl)}" alt="${labels[key]} photo" loading="lazy" onclick="${openFn}(${i})">${del}</div>${select}</div>`;
+      return `<div class="photo-cell"><div class="photo-thumb"><img src="${safeUrlAttr(p.signedUrl)}" alt="${labels[key]} photo" loading="lazy" onclick="${openFn}(${i})">${del}</div>${select}${caption}</div>`;
     }).join('');
     const empty=!rows.length?'<div class="photo-empty">None yet</div>':'';
     return `<div class="photo-group"><div class="photo-group-lbl">${labels[key]}</div>${rows.length?`<div class="photo-grid">${cells}</div>`:empty}</div>`;
   }).join('');
+  return (compare?photoCompareHTML(photos,openFn):'')+grouped;
 }
 async function renderInvoiceJobPhotos(inv,items){
   const grid=document.getElementById('inv-photo-grid');
@@ -6998,7 +7041,7 @@ async function renderInvoiceJobPhotos(inv,items){
   try{ordered=photoApi().orderedForEmail(photos);}catch(e){}
   invoiceDetailPhotos=ordered;
   if(!ordered.length){grid.innerHTML='<div class="photo-group"><div class="photo-group-lbl">Before</div><div class="photo-empty">None yet</div></div><div class="photo-group"><div class="photo-group-lbl">After</div><div class="photo-empty">None yet</div></div>';const emptyWarn=document.getElementById('inv-photo-pdf-warn');if(emptyWarn)emptyWarn.textContent='';return;}
-  grid.innerHTML=photoGroupsHTML(ordered,{editable:true,openFn:'openInvoicePhoto'});
+  grid.innerHTML=photoGroupsHTML(ordered,{editable:true,openFn:'openInvoicePhoto',compare:true});
   const warn=document.getElementById('inv-photo-pdf-warn');
   const max=(window.SumakPdfPhotos&&window.SumakPdfPhotos.PDF_PHOTO_MAX)||8;
   if(warn&&invoiceAttachPhotos(inv)&&ordered.length>max)warn.textContent=`${ordered.length-max} photo${ordered.length-max===1?'':'s'} are past the PDF limit of ${max}. The extra ones stay off the PDF so the file can still be emailed.`;
@@ -7057,7 +7100,7 @@ function photoLinkBlocks(photos){
     }).join('');
     return `<div style="font-size:12px;font-weight:700;margin:8px 0 4px">${label}</div>${thumbs}`;
   };
-  return block('Before',groups.before)+block('After',groups.after)+block('Other',groups.other);
+  return block('Before',groups.before)+block('During',groups.during)+block('After',groups.after)+block('Problem',groups.problem)+block('Other',groups.other);
 }
 async function compressImageBlob(blob,opts){
   const api=photoApi();
@@ -7132,47 +7175,112 @@ async function invoicePhotoMail(inv,items,pdfBytes,opts){
 }
 async function insertJobPhoto(row){
   let res=await db.from('job_photos').insert(row).select('id').single();
-  const msg=res.error&&res.error.message||'';
+  let msg=res.error&&res.error.message||'';
+  if(res.error&&/caption|media_type/i.test(msg)){
+    const copy={...row};
+    delete copy.caption;
+    delete copy.media_type;
+    res=await db.from('job_photos').insert(copy).select('id').single();
+    msg=res.error&&res.error.message||'';
+  }
   if(res.error&&/kind/i.test(msg)&&Object.prototype.hasOwnProperty.call(row,'kind')){
     const copy={...row};
     delete copy.kind;
+    delete copy.caption;
+    delete copy.media_type;
     res=await db.from('job_photos').insert(copy).select('id').single();
   }
   return res;
 }
+function photoStatusEl(jobId){
+  return document.getElementById('photo-upload-status-'+jobId);
+}
+function setPhotoUploadStatus(jobId,html){
+  const el=photoStatusEl(jobId);
+  if(el)el.innerHTML=html||'';
+}
+async function sleepMs(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
+async function uploadJobPhotoFile(jobId,file,kind,caption){
+  let blob;
+  try{blob=await compressImageBlob(file);}catch(err){throw new Error('Could not read '+file.name);}
+  const max=(window.SumakPhotos&&window.SumakPhotos.PHOTO_BUCKET_MAX_BYTES)|| (20*1024*1024);
+  if(blob.size>max)throw new Error('That photo is too large after resizing.');
+  let lastError=null;
+  for(let attempt=1;attempt<=3;attempt++){
+    const path=`${jobId}/${Date.now()}-${attempt}-${Math.floor(Math.random()*1000)}.jpg`;
+    const uploaded=await db.storage.from('job-photos').upload(path,blob,{contentType:'image/jpeg'});
+    if(uploaded.error){
+      lastError=uploaded.error;
+      await sleepMs(400*attempt);
+      continue;
+    }
+    const publicUrl=db.storage.from('job-photos').getPublicUrl(path).data.publicUrl;
+    const row={job_id:jobId,url:publicUrl,kind,media_type:'photo'};
+    if(caption)row.caption=caption;
+    const inserted=await insertJobPhoto(row);
+    if(inserted.error){
+      lastError=inserted.error;
+      try{await db.storage.from('job-photos').remove([path]);}catch(e){}
+      await sleepMs(400*attempt);
+      continue;
+    }
+    return inserted.data;
+  }
+  throw new Error((lastError&&lastError.message)||'Upload failed');
+}
+let pendingPhotoRetry=null;
+async function retryFailedPhotoUpload(){
+  if(!pendingPhotoRetry)return;
+  const jobId=pendingPhotoRetry.jobId;
+  await finishPhotoUploads(jobId,pendingPhotoRetry.files,pendingPhotoRetry.kind,pendingPhotoRetry.caption);
+}
+async function finishPhotoUploads(jobId,files,kind,caption){
+  const failed=[];
+  let uploaded=0;
+  setPhotoUploadStatus(jobId,`<div>Uploading ${files.length} photo${files.length===1?'':'s'}…</div>`);
+  toast('Uploading...');
+  for(const file of files){
+    try{
+      await uploadJobPhotoFile(jobId,file,kind,caption);
+      uploaded++;
+      setPhotoUploadStatus(jobId,`<div class="ok">Saved ${uploaded} of ${files.length}</div>`);
+    }catch(err){
+      failed.push(file);
+      setPhotoUploadStatus(jobId,`<div class="fail">Could not save ${esc(file.name||'a photo')}. ${esc(err.message||'Upload failed')}</div>`);
+    }
+  }
+  await renderJobPhotos(jobId);
+  if(failed.length){
+    pendingPhotoRetry={jobId,files:failed,kind,caption};
+    setPhotoUploadStatus(jobId,`<div class="fail">${failed.length} photo${failed.length===1?'':'s'} failed. ${uploaded} saved.</div><button class="btn btn-red btn-sm" type="button" onclick="retryFailedPhotoUpload()">Retry failed uploads</button>`);
+    toast(failed.length+' photo'+(failed.length===1?'':'s')+' failed');
+  }else{
+    pendingPhotoRetry=null;
+    setPhotoUploadStatus(jobId,`<div class="ok">${uploaded} photo${uploaded===1?'':'s'} saved ✓</div>`);
+  }
+  if(uploaded>0&&currentProfile?.role==='sub'){
+    const job=jobs.find(j=>j.id===jobId);
+    logActivity('Photos uploaded',`${uploaded} on ${job?.title||'a job'}`,'job',jobId);
+    const noted=await notifyOfficeOfSubEvent(jobId,'photo',uploaded);
+    if(!noted){
+      const who=subs.find(s=>s.id===currentSubId)?.name||'A sub';
+      await db.from('notifications').insert({recipient_role:'admin',message:`${who} added ${uploaded} photo${uploaded!==1?'s':''} to ${job?.title||'a job'}`,link_type:'job',link_id:jobId});
+    }else if(!failed.length)toast('Photos uploaded ✓');
+  }else if(uploaded&&!failed.length)toast('Photos uploaded ✓');
+}
 function setupPhotoUpload(jobId,kind){
   currentPhotoJobId=jobId;
   let chosen='after';
-  try{chosen=photoApi().normalizePhotoKind(kind)||'after';}catch(e){chosen=kind==='before'||kind==='other'?kind:'after';}
+  try{chosen=photoApi().normalizePhotoKind(kind)||'after';}catch(e){chosen=kind==='before'||kind==='during'||kind==='problem'||kind==='other'?kind:'after';}
   currentPhotoKind=chosen;
   const input=document.getElementById('photo-file-input');
   input.onchange=async(e)=>{
     const files=Array.from(e.target.files);
-    if(!files.length)return;
-    toast('Uploading...');
-    let uploaded=0;
-    for(const file of files){
-      let blob;
-      try{blob=await compressImageBlob(file);}catch(err){toast('Could not read '+file.name);continue;}
-      const path=`${jobId}/${Date.now()}-${uploaded}.jpg`;
-      const{error}=await db.storage.from('job-photos').upload(path,blob,{contentType:'image/jpeg'});
-      if(error){toast('Upload error: '+error.message);continue;}
-      const{data:{publicUrl}}=db.storage.from('job-photos').getPublicUrl(path);
-      const inserted=await insertJobPhoto({job_id:jobId,url:publicUrl,kind:currentPhotoKind});
-      if(inserted.error){toast('Upload error: '+inserted.error.message);continue;}
-      uploaded++;
-    }
     input.value='';
-    await renderJobPhotos(jobId);
-    if(uploaded>0&&currentProfile?.role==='sub'){
-      const job=jobs.find(j=>j.id===jobId);
-      logActivity('Photos uploaded',`${uploaded} on ${job?.title||'a job'}`,'job',jobId);
-      const noted=await notifyOfficeOfSubEvent(jobId,'photo',uploaded);
-      if(!noted){
-        const who=subs.find(s=>s.id===currentSubId)?.name||'A sub';
-        await db.from('notifications').insert({recipient_role:'admin',message:`${who} added ${uploaded} photo${uploaded!==1?'s':''} to ${job?.title||'a job'}`,link_type:'job',link_id:jobId});
-      }else toast('Photos uploaded ✓');
-    }else if(uploaded)toast('Photos uploaded ✓');
+    if(!files.length)return;
+    let caption='';
+    try{caption=photoApi().cleanPhotoCaption(document.getElementById('photo-upload-note-'+jobId)?.value||'');}catch(err){caption='';}
+    await finishPhotoUploads(jobId,files,currentPhotoKind,caption);
   };
   input.click();
 }
@@ -7248,7 +7356,21 @@ async function renderJobPhotos(jobId){
     container.innerHTML=rows.length?'<div class="photo-empty">Photos could not be opened.</div>':`<div class="photo-group"><div class="photo-group-lbl">Before</div><div class="photo-empty">None yet</div></div><div class="photo-group"><div class="photo-group-lbl">After</div><div class="photo-empty">None yet</div></div>`;
     return;
   }
-  container.innerHTML=photoGroupsHTML(currentJobPhotos,{editable:true,jobId,openFn:'openLightbox'});
+  const compare=currentProfile?.role==='admin';
+  container.innerHTML=photoGroupsHTML(currentJobPhotos,{editable:true,jobId,openFn:'openLightbox',compare});
+}
+async function setJobPhotoCaption(photoId,jobId,caption){
+  const id=safeDomId(photoId);
+  if(!id)return;
+  let next='';
+  try{next=photoApi().cleanPhotoCaption(caption);}catch(e){next=String(caption||'').trim().slice(0,500);}
+  const{error}=await db.from('job_photos').update({caption:next||null}).eq('id',id);
+  if(error){
+    toast(/caption/i.test(error.message||'')?'Photo notes need the caption column.':'Could not save the photo note');
+    if(jobId)await renderJobPhotos(jobId);
+    return;
+  }
+  toast(next?'Photo note saved':'Photo note cleared');
 }
 async function setJobPhotoKind(photoId,jobId,kind){
   const id=safeDomId(photoId);
@@ -7264,7 +7386,7 @@ async function setJobPhotoKind(photoId,jobId,kind){
   const grid=document.getElementById('inv-photo-grid');
   if(grid&&invoiceDetailPhotos.length){
     invoiceDetailPhotos=invoiceDetailPhotos.map(p=>p.id===id?{...p,kind:next}:p);
-    grid.innerHTML=photoGroupsHTML(invoiceDetailPhotos,{editable:true,openFn:'openInvoicePhoto'});
+    grid.innerHTML=photoGroupsHTML(invoiceDetailPhotos,{editable:true,openFn:'openInvoicePhoto',compare:true});
   }
 }
 
@@ -7282,8 +7404,12 @@ function lightboxNav(dir){
 function updateLightboxImg(){
   const photo=currentJobPhotos[currentLightboxIdx];
   document.getElementById('photo-lightbox-img').src=photo?.signedUrl||'';
+  const cap=document.getElementById('photo-lightbox-caption');
+  if(cap)cap.textContent=photoCaptionOf(photo)||'';
   document.getElementById('photo-lightbox-count').textContent=currentJobPhotos.length>1?`${currentLightboxIdx+1} / ${currentJobPhotos.length}`:'';
-  document.getElementById('photo-lightbox-nav').style.display=currentJobPhotos.length>1?'flex':'none';
+  document.getElementById('photo-lightbox-nav').style.display=currentJobPhotos.length>1||currentProfile?.role==='admin'?'flex':'none';
+  const shareBtn=document.getElementById('photo-lightbox-share');
+  if(shareBtn)shareBtn.style.display=currentProfile?.role==='admin'?'flex':'none';
 }
 
 async function deletePhoto(photoId,jobId){
@@ -7296,6 +7422,137 @@ async function deletePhoto(photoId,jobId){
   await db.from('job_photos').delete().eq('id',photoId);
   closeLightbox();
   await renderJobPhotos(jobId);toast('Photo removed');
+}
+function sharePageUrl(token){
+  return location.origin+'/s/'+encodeURIComponent(token);
+}
+async function createPhotoShare(jobId,photoId){
+  if(currentProfile?.role!=='admin')return null;
+  const job=safeDomId(jobId);
+  if(!job)return null;
+  let token='';
+  let hash='';
+  try{
+    token=photoApi().newShareToken();
+    hash=await photoApi().hashShareToken(token);
+  }catch(e){toast('Could not create a share link');return null;}
+  const days=(window.SumakPhotos&&window.SumakPhotos.PHOTO_SHARE_DEFAULT_DAYS)||30;
+  const expires=new Date(Date.now()+days*24*60*60*1000).toISOString();
+  const row={
+    job_id:job,
+    photo_id:photoId?safeDomId(photoId):null,
+    scope:photoId?'photo':'job',
+    token_hash:hash,
+    expires_at:expires,
+    created_by:safeDomId(currentUser&&currentUser.id)||null
+  };
+  const{error}=await db.from('photo_shares').insert(row);
+  if(error){
+    toast(/photo_shares/i.test(error.message||'')?'Share links need the photo migration. Run sql/2026-12-31-photo-docs.sql.':'Could not create the share link');
+    return null;
+  }
+  return {token,url:sharePageUrl(token),expires};
+}
+async function shareJobPhotos(jobId){
+  if(currentProfile?.role!=='admin'){toast('Only the office can create a share link');return;}
+  const made=await createPhotoShare(jobId,null);
+  if(!made)return;
+  const box=document.getElementById('photo-share-box-'+jobId);
+  if(box){
+    box.style.display='';
+    box.innerHTML=`WhatsApp link, expires in 30 days:<br><a href="${safeUrlAttr(made.url)}" target="_blank" rel="noopener">${esc(made.url)}</a><br><button class="btn btn-glass btn-sm" type="button" style="margin-top:8px" onclick="copyPhotoShare('${made.url}')">Copy link</button>`;
+  }
+  try{await navigator.clipboard.writeText(made.url);}catch(e){}
+  toast('Share link copied');
+}
+async function shareCurrentPhoto(){
+  const photo=currentJobPhotos[currentLightboxIdx];
+  if(!photo||currentProfile?.role!=='admin')return;
+  const made=await createPhotoShare(photo.job_id,photo.id);
+  if(!made)return;
+  try{await navigator.clipboard.writeText(made.url);}catch(e){}
+  toast('Photo link copied');
+}
+async function copyPhotoShare(url){
+  try{await navigator.clipboard.writeText(url);toast('Share link copied');}catch(e){toast(url);}
+}
+async function downloadInspectionPdf(jobId){
+  if(currentProfile?.role!=='admin')return;
+  const job=jobs.find(j=>j.id===jobId);
+  if(!job)return;
+  toast('Building inspection PDF…');
+  const photos=await jobPhotosForJobs([jobId],60*60);
+  let ordered=photos;
+  try{ordered=photoApi().orderedForEmail(photos);}catch(e){}
+  const when=job.completed_at||job.scheduled_date||'';
+  const dateText=when?fmtDate(when):'';
+  const pages=[];
+  const prepared=[];
+  for(const photo of ordered){
+    try{
+      const res=await fetch(photo.signedUrl);
+      if(!res.ok)throw new Error('fetch');
+      const blob=await compressImageBlob(await res.blob(),{longEdge:1600,quality:0.72});
+      prepared.push({...photo,dataUrl:await blobToDataUrl(blob)});
+    }catch(e){}
+  }
+  let pairs=[];
+  try{pairs=photoApi().beforeAfterPairs(prepared);}catch(e){pairs=[];}
+  if(pairs.length){
+    const pairHtml=pairs.map(pair=>{
+      const side=(label,photo)=>{
+        if(!photo||!photo.dataUrl)return `<figure><figcaption>${label}: none yet</figcaption></figure>`;
+        const note=photoCaptionOf(photo);
+        return `<figure><img src="${photo.dataUrl}" alt="${label} photo"><figcaption>${label}${note?': '+esc(note):''}</figcaption></figure>`;
+      };
+      return `<div class="pdf-compare">${side('Before',pair.before)}${side('After',pair.after)}</div>`;
+    }).join('');
+    pages.push(`<div class="pdf-doc pdf-photo-page one"><div class="photo-page-brand">SUMAK</div><div class="photo-page-kicker">Inspection</div><h2>Before and after</h2>${job.address?`<div class="photo-page-addr">${esc(job.address)}</div>`:''}${dateText?`<div class="photo-page-addr">${esc(dateText)}</div>`:''}${pairHtml}</div>`);
+  }
+  for(const photo of prepared){
+    const heading=photoApi().photoKindLabel(photo.kind);
+    const note=photoCaptionOf(photo);
+    pages.push(`<div class="pdf-doc pdf-photo-page one"><div class="photo-page-brand">SUMAK</div><div class="photo-page-kicker">Inspection</div><h2>${esc(heading)}</h2>${job.address?`<div class="photo-page-addr">${esc(job.address)}</div>`:''}${dateText?`<div class="photo-page-addr">${esc(dateText)}</div>`:''}<img src="${photo.dataUrl}" alt="${esc(heading)} photo">${note?`<div class="photo-page-note">${esc(note)}</div>`:''}</div>`);
+  }
+  if(!pages.length){
+    pages.push(`<div class="pdf-doc pdf-photo-page one"><div class="photo-page-brand">SUMAK</div><div class="photo-page-kicker">Inspection</div><h2>Job photos</h2>${job.address?`<div class="photo-page-addr">${esc(job.address)}</div>`:''}${dateText?`<div class="photo-page-addr">${esc(dateText)}</div>`:''}<div class="photo-page-note">No photos on this job yet.</div></div>`);
+  }
+  const markup=pages.join('');
+  if(/sub_pay|client_price|margin|subcontractor/i.test(markup)){toast('Inspection PDF blocked an office money field');return;}
+  const container=document.createElement('div');
+  container.style.cssText='position:fixed;left:-9999px;top:0;';
+  const styleTag=document.createElement('style');
+  styleTag.textContent=invoiceCSS();
+  container.appendChild(styleTag);
+  container.insertAdjacentHTML('beforeend',`<div class="pdf-pack">${markup}</div>`);
+  document.body.appendChild(container);
+  const filename=`SUMAK-inspection-${job.job_number||'job'}.pdf`;
+  try{
+    const blob=await html2pdf().from(container.querySelector('.pdf-pack')).set({
+      margin:0,filename,image:{type:'jpeg',quality:0.82},
+      html2canvas:{scale:2,useCORS:true,scrollX:0,scrollY:0},jsPDF:{unit:'pt',format:'letter',orientation:'portrait'},
+      pagebreak:{mode:['css','legacy'],before:'.pdf-photo-page'}
+    }).outputPdf('blob');
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();document.body.removeChild(a);
+    setTimeout(()=>URL.revokeObjectURL(url),4000);
+    toast('Inspection PDF downloaded ✓');
+  }catch(err){
+    toast('Could not build the inspection PDF');
+  }finally{
+    document.body.removeChild(container);
+  }
+}
+async function downloadInvoiceInspectionPdf(invId){
+  if(currentProfile?.role!=='admin')return;
+  const inv=(invoices||[]).find(x=>x.id===invId);
+  let jobId=inv&&inv.job_id;
+  if(!jobId){
+    const res=await db.from('invoice_items').select('job_id').eq('invoice_id',invId);
+    jobId=((res.data||[]).map(row=>row.job_id).find(Boolean))||'';
+  }
+  if(!jobId){toast('Link this invoice to a job to download the inspection PDF');return;}
+  await downloadInspectionPdf(jobId);
 }
 function jobPickLabel(job){
   const num=job&&job.job_number||'Job';
@@ -7377,7 +7634,9 @@ async function confirmPendingPhoto(id){
     return;
   }
   const publicUrl=db.storage.from('job-photos').getPublicUrl(dest).data.publicUrl;
-  const inserted=await insertJobPhoto({job_id:jobId,url:publicUrl,kind});
+  const filed={job_id:jobId,url:publicUrl,kind,media_type:'photo'};
+  if(row.source_note)filed.caption=row.source_note;
+  const inserted=await insertJobPhoto(filed);
   if(inserted.error||!inserted.data){
     await db.storage.from('job-photos').remove([dest]);
     await db.from('pending_job_photos').update({status:'pending',filed_job_id:null,reviewed_at:null}).eq('id',pendingId).eq('status','filed');
@@ -7451,9 +7710,14 @@ async function openJobDetail(id){
       <div id="photos-${j.id}"></div>
       <div class="photo-upload-row">
         <button class="photo-upload-btn" type="button" onclick="setupPhotoUpload('${j.id}','before')">Before</button>
+        <button class="photo-upload-btn" type="button" onclick="setupPhotoUpload('${j.id}','during')">During</button>
         <button class="photo-upload-btn" type="button" onclick="setupPhotoUpload('${j.id}','after')">After</button>
+        <button class="photo-upload-btn" type="button" onclick="setupPhotoUpload('${j.id}','problem')">Problem</button>
         <button class="photo-upload-btn" type="button" onclick="setupPhotoUpload('${j.id}','other')">Other</button>
       </div>
+      <input class="form-input photo-caption" id="photo-upload-note-${j.id}" maxlength="500" placeholder="Optional note for the next photos">
+      <div class="photo-upload-status" id="photo-upload-status-${j.id}"></div>
+      ${isAdmin?`<button class="btn btn-red btn-full" type="button" style="margin-top:10px" onclick="downloadInspectionPdf('${j.id}')">Download inspection PDF</button><div class="photo-tools"><button class="btn btn-glass btn-sm" type="button" onclick="shareJobPhotos('${j.id}')">Share photos</button></div><div class="photo-share-box" id="photo-share-box-${j.id}" style="display:none"></div>`:''}
     </div>
     <div class="detail-card" id="job-thread-card">
       <div class="detail-section-lbl">Messages</div>
