@@ -1,5 +1,7 @@
 # Job photo attachments
 
+Phase 1 documentation extras (During/Problem, notes, share links, inspection PDF) are in `docs/photo-docs-phase1.md`. This file is still the invoice photo-attachment path.
+
 Property managers get before-and-after photos as real JPEG files on an invoice email. The PDF stays attached. Photo links still work when that box is checked.
 
 Nothing in this change sends mail by itself. An invoice goes out only when an admin presses Send.

@@ -20,6 +20,13 @@
   status = 200
   force = true
 
+# Photo share links pasted into WhatsApp. No login. The token expires.
+[[redirects]]
+  from = "/s/*"
+  to = "/.netlify/functions/photo-share"
+  status = 200
+  force = true
+
 # Card links in emails and the Copy button are /pay/<invoice_id>.
 # The function starts a live Stripe Checkout session, so a link saved
 # last month still opens. The Stripe URL itself expires after 24 hours.
