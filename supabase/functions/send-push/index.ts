@@ -3,18 +3,22 @@
 // Deploy (from a machine logged into the Supabase CLI):
 //   supabase functions deploy send-push --project-ref nrnnpprcshkgroghhbro
 //
-// Leave the gateway JWT check on. The database trigger sends
-// Authorization: Bearer <service role key> read from Vault
-// (vault.decrypted_secrets name service_role_key). That passes the gateway.
-// The trigger also sends x-cron-secret when Vault has cron_secret.
+// Leave the gateway JWT check on when Vault has service_role_key. The
+// database trigger sends Authorization: Bearer <service role key> from Vault
+// when that secret exists, and x-cron-secret when Vault has cron_secret.
 // Set the function secret CRON_SECRET to that same value.
 //
-// Deploy with --no-verify-jwt only if the trigger cannot send the service
-// role key and must rely on x-cron-secret alone.
+// Deploy with --no-verify-jwt only if Vault has no service_role_key and the
+// trigger must rely on x-cron-secret alone.
 //
 // A signed-in admin may call it. A subcontractor login cannot.
 // VAPID_PUBLIC_KEY must match the key in index.html.
-// VAPID_SUBJECT defaults to mailto:sumak.idaho@gmail.com when unset.
+// VAPID_SUBJECT defaults to mailto:office@sumaklawncare.com when unset.
+//
+// Expired browser subscriptions (HTTP 404 or 410) are deleted so the next
+// alert is not wasted on a dead device. Other failures are counted and
+// logged. A missing subscription list returns sent: 0 instead of failing
+// the notification insert.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
@@ -74,6 +78,11 @@ async function allowedCaller(req) {
   return data?.role === 'admin';
 }
 
+function gone(err) {
+  const code = Number(err?.statusCode || err?.status || 0);
+  return code === 404 || code === 410;
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json(405, { error: 'POST only.' });
@@ -98,7 +107,7 @@ Deno.serve(async (req) => {
   if (!publicKey || !privateKey) return json(500, { error: 'Push is not configured.' });
   try {
     webpush.setVapidDetails(
-      Deno.env.get('VAPID_SUBJECT') || 'mailto:sumak.idaho@gmail.com',
+      Deno.env.get('VAPID_SUBJECT') || 'mailto:office@sumaklawncare.com',
       publicKey,
       privateKey,
     );
@@ -108,7 +117,7 @@ Deno.serve(async (req) => {
       .select('id, endpoint, p256dh, auth_key')
       .eq('recipient_role', record.recipient_role);
     if (record.recipient_role === 'sub') {
-      if (!record.recipient_sub_id) return json(200, { sent: 0, failed: 0 });
+      if (!record.recipient_sub_id) return json(200, { sent: 0, failed: 0, pruned: 0 });
       query = query.eq('recipient_sub_id', record.recipient_sub_id);
     }
     const { data: subs, error } = await query;
@@ -123,26 +132,35 @@ Deno.serve(async (req) => {
       linkType: record.link_type || null,
       linkId: record.link_id || null,
     });
-    const results = await Promise.allSettled(
-      (subs || []).map(async (s) => {
-        if (!s.endpoint || !s.p256dh || !s.auth_key) return;
-        try {
-          await webpush.sendNotification(
-            { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth_key } },
-            notifPayload,
-          );
-        } catch (err) {
-          if (err?.statusCode === 404 || err?.statusCode === 410) {
-            await supabase.from('push_subscriptions').delete().eq('endpoint', s.endpoint);
-            return;
-          }
-          throw err;
+    let sent = 0;
+    let failed = 0;
+    let pruned = 0;
+    for (const s of subs || []) {
+      if (!s.endpoint || !s.p256dh || !s.auth_key) {
+        if (s.id) await supabase.from('push_subscriptions').delete().eq('id', s.id);
+        pruned++;
+        continue;
+      }
+      try {
+        await webpush.sendNotification(
+          { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth_key } },
+          notifPayload,
+        );
+        sent++;
+      } catch (err) {
+        if (gone(err)) {
+          await supabase.from('push_subscriptions').delete().eq('id', s.id);
+          pruned++;
+          continue;
         }
-      }),
-    );
-    const sent = results.filter((r) => r.status === 'fulfilled').length;
-    const failed = results.filter((r) => r.status === 'rejected').length;
-    return json(200, { sent, failed });
+        failed++;
+        console.error('send-push delivery', err?.statusCode || err?.message || err);
+      }
+    }
+    if (!subs?.length) {
+      console.error('send-push: no saved subscriptions for', record.recipient_role);
+    }
+    return json(200, { sent, failed, pruned });
   } catch (_err) {
     console.error('send-push failed');
     return json(500, { error: 'Could not send the push.' });

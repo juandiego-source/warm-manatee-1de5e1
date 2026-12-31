@@ -1496,20 +1496,42 @@ function showPushBannerCopy(){
   if(subEl){
     subEl.textContent=currentProfile?.role==='sub'
       ?'Get a push when the office assigns a job, changes the date, cancels it, or sends a message.'
-      :'Get a push when a sub accepts, starts, finishes, adds photos, or sends a message.';
+      :'Get a push when a client accepts or declines an estimate, or when a sub updates a job. Estimate replies also email office@sumaklawncare.com.';
   }
+}
+async function currentPushSubscription(){
+  if(!('serviceWorker' in navigator)||!('PushManager' in window))return null;
+  const reg=await navigator.serviceWorker.ready;
+  return await reg.pushManager.getSubscription();
 }
 async function initPush(){
   refreshSubPushButton();
   if(!('serviceWorker' in navigator)||!('PushManager' in window))return;
   try{
     const reg=await navigator.serviceWorker.register('/sw.js');
+    const banner=document.getElementById('push-banner');
     if(Notification.permission==='granted'){
-      const sub=await reg.pushManager.getSubscription();
-      if(sub)await savePushSubscription(sub);
-    }else if(Notification.permission==='default'&&!localStorage.getItem('sumak_push_dismissed')){
+      let sub=await reg.pushManager.getSubscription();
+      if(!sub){
+        try{
+          sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)});
+        }catch(e){console.error('push resubscribe failed',e);}
+      }
+      if(sub){
+        await savePushSubscription(sub);
+        if(banner)banner.classList.remove('show');
+        return;
+      }
+    }
+    const admin=currentProfile?.role==='admin';
+    const dismissed=localStorage.getItem('sumak_push_dismissed');
+    if(admin|| (Notification.permission==='default'&&!dismissed)){
       showPushBannerCopy();
-      document.getElementById('push-banner').classList.add('show');
+      if(Notification.permission==='denied'&&admin){
+        const subEl=document.getElementById('push-banner-sub');
+        if(subEl)subEl.textContent='This browser is blocking notifications. Open More → Notification Status to turn them back on. Estimate replies still email office@sumaklawncare.com.';
+      }
+      if(banner)banner.classList.add('show');
     }
   }catch(e){console.error('push init failed',e);}
 }
@@ -1531,7 +1553,7 @@ function dismissPushBanner(){
 }
 async function savePushSubscription(sub){
   const j=sub.toJSON();
-  await db.from('push_subscriptions').upsert({
+  const{error}=await db.from('push_subscriptions').upsert({
     user_id:currentUser.id,
     recipient_role:currentProfile?.role==='admin'?'admin':'sub',
     recipient_sub_id:currentProfile?.subcontractor_id||null,
@@ -1539,6 +1561,7 @@ async function savePushSubscription(sub){
     p256dh:j.keys.p256dh,
     auth_key:j.keys.auth
   },{onConflict:'endpoint,user_id'});
+  if(error)throw error;
 }
 
 async function fetchNotifications(){
@@ -3616,7 +3639,9 @@ function openNotifDiagnostics(){
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><div style="font-weight:700;font-size:15px;color:var(--ink)">Notification Status</div><span style="cursor:pointer;color:var(--ink3);font-size:18px;padding:4px" onclick="userCloseTrash()">×</span></div>
     <div class="detail-row"><span class="detail-label">This device supports it</span><span class="detail-value" style="color:${supported?'var(--green)':'var(--rose)'}">${supported?'Yes':'No'}</span></div>
     <div class="detail-row"><span class="detail-label">Permission</span><span class="detail-value" style="color:${permission==='granted'?'var(--green)':permission==='denied'?'var(--rose)':'var(--amber)'}">${permissionLabel}</span></div>
-    ${dismissed?'<div style="font-size:11.5px;color:var(--ink3);margin-top:8px">You (or someone) tapped "Not now" on this device before, so it stopped asking automatically.</div>':''}
+    <div class="detail-row"><span class="detail-label">This device is subscribed</span><span class="detail-value" id="push-sub-status">Checking…</span></div>
+    ${dismissed?'<div style="font-size:11.5px;color:var(--ink3);margin-top:8px">You (or someone) tapped "Not now" on this device before. Admins still get the banner until this device is subscribed again.</div>':''}
+    <div style="font-size:11.5px;color:var(--ink3);margin-top:8px">Estimate replies also email office@sumaklawncare.com, even if this phone misses the push.</div>
     ${permission==='denied'?`<div style="font-size:11.5px;color:var(--rose);margin-top:10px;padding:10px;background:var(--rose-bg);border-radius:var(--rxs)">${(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))?`iOS is blocking this. Go to iPhone Settings → scroll down to find this app in the list → Notifications → turn Allow Notifications on. Then come back here and tap the button below.`:`This browser is blocking notifications. Click the lock or tune icon in the address bar → Site settings → Notifications → Allow. Then come back here and tap the button below.`}</div>`:''}
     <button class="btn btn-red btn-full" style="margin-top:16px" onclick="localStorage.removeItem('sumak_push_dismissed');closeTrash();enablePushNotifications();">Enable Notifications Now</button>
     <button class="btn btn-glass btn-full" style="margin-top:8px" onclick="testLocalNotification()">Test #1 — Show a notification now</button>
@@ -3624,6 +3649,15 @@ function openNotifDiagnostics(){
     <div style="font-size:11px;color:var(--ink3);margin-top:10px;line-height:1.5">Test #1 checks your phone can display a notification at all (no server involved). Test #2 checks the full path — server to your phone — same as a real alert. Try #1 first; if it works but #2 doesn't, the problem is on the server side.</div>
   </div>`;
   showSheet(overlay);
+  currentPushSubscription().then(sub=>{
+    const el=document.getElementById('push-sub-status');
+    if(!el)return;
+    el.textContent=sub?'Yes ✓':'No — tap Enable Notifications Now';
+    el.style.color=sub?'var(--green)':'var(--rose)';
+  }).catch(()=>{
+    const el=document.getElementById('push-sub-status');
+    if(el){el.textContent='Could not check';el.style.color='var(--amber)';}
+  });
 }
 async function testLocalNotification(){
   try{
