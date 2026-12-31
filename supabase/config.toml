@@ -26,3 +26,8 @@ verify_jwt = false
 # office-send-job-email is not listed: it stays a 410 and does not send mail.
 [functions.office-upload-job-photo]
 verify_jwt = false
+
+# Public WhatsApp photo links call this with a share token, not a user JWT.
+# The function hashes the token, checks expiry, and returns SUMAK-only fields.
+[functions.photo-share]
+verify_jwt = false

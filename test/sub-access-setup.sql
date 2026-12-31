@@ -56,7 +56,8 @@ $fn$;
 CREATE TABLE IF NOT EXISTS storage.buckets (
   id text PRIMARY KEY,
   name text,
-  public boolean
+  public boolean,
+  file_size_limit bigint
 );
 
 CREATE TABLE IF NOT EXISTS storage.objects (
@@ -257,6 +258,7 @@ CREATE TABLE IF NOT EXISTS public.job_photos (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   job_id uuid,
   url text,
+  caption text,
   created_at timestamptz DEFAULT now()
 );
 
